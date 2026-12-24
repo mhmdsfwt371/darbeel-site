@@ -8739,6 +8739,10 @@ PV.PH_DIRTY = false;
 PV.LITE = typeof BOOT_GUARD === 'object' && BOOT_GUARD && BOOT_GUARD.crashes >= 2;
 function liteOff(){ PV.LITE = false; try { bootOk('full'); } catch (e){ LS_ERR = e; } toast(t('عاد الوضع الكامل')); try { location.reload(); } catch (e2){ LS_ERR = e2; } }
 
+function ownCache(k){ return String(k).indexOf('darbeel-') === 0; }
+function ownScope(r){ return !!r && r.scope === new URL('./', location.href).href; }
+function ownKeysClear(){ try { var L = []; for (var i = 0; i < localStorage.length; i++) L.push(localStorage.key(i)); L.forEach(function(k){ if (/^drb(14)?[.]/.test(k)) localStorage.removeItem(k); }); } catch (e){ LS_ERR = e; } }
+
 function appResetGo(){
   var q = (STATE.queue || []).filter(function(it){ return it && it.kind !== 'presence' && it.kind !== 'stats'; }).length, pq = (typeof PHOTO_Q === 'object' && PHOTO_Q) ? PHOTO_Q.length : 0;
   if (q || pq){
@@ -8750,10 +8754,10 @@ function appResetGo(){
   if (!window.confirm(t('إعادة ضبط التطبيق على هذا الجهاز: يُمحى الكاش والمخزن المحلي ويُعاد التحميل نظيفًا. لا يمس السحابة. متأكد؟'))) return false;
   var dev = lsGet('drb14.dev'), done = function(){ try { if (dev) lsSet('drb14.dev', dev); } catch (e){ LS_ERR = e; } try { location.reload(); } catch (e2){ LS_ERR = e2; } };
   Promise.resolve()
-    .then(function(){ return (typeof caches === 'object' && caches.keys) ? caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }) : null; })
-    .then(function(){ return (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) ? navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); }) : null; })
+    .then(function(){ return (typeof caches === 'object' && caches.keys) ? caches.keys().then(function(ks){ return Promise.all(ks.filter(ownCache).map(function(k){ return caches.delete(k); })); }) : null; })
+    .then(function(){ return (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) ? navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.filter(ownScope).map(function(r){ return r.unregister(); })); }) : null; })
     .then(function(){ return new Promise(function(res){ try { var rq = indexedDB.deleteDatabase(PV.IDB_NAME); rq.onsuccess = rq.onerror = rq.onblocked = function(){ res(); }; setTimeout(res, 4000); } catch (e){ LS_ERR = e; res(); } }); })
-    .then(function(){ try { localStorage.clear(); } catch (e){ LS_ERR = e; } done(); })
+    .then(function(){ ownKeysClear(); done(); })
     .catch(function(e){ LS_ERR = e; done(); });
   return true;
 }

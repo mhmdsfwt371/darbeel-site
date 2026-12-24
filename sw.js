@@ -1,5 +1,5 @@
 /* Offline shell: the app opens without a network after the first visit. */
-const CACHE = 'darbeel-v1.0';
+const CACHE = 'darbeel-v1.0-a07e5ead';
 const SHELL = [
   './',
   './index.html',
@@ -54,7 +54,7 @@ const KEEP = ['darbeel-basemap', LIB_CACHE];
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE && KEEP.indexOf(k) === -1; })
+      return Promise.all(keys.filter(function (k) { return k.indexOf('darbeel-') === 0 && k !== CACHE && KEEP.indexOf(k) === -1; })
                              .map(function (k) { return caches.delete(k); }));
     }).then(function () {
 
@@ -85,6 +85,7 @@ self.addEventListener('notificationclick', function (e) {
   var key = (e.notification && e.notification.data && e.notification.data.key) || '';
   if (e.notification) e.notification.close();
   e.waitUntil(self.clients.matchAll({ type:'window', includeUncontrolled:true }).then(function (L) {
+    L = L.filter(function (w) { return w.url.indexOf(self.registration.scope) === 0; });
     for (var i = 0; i < L.length; i++){ if ('focus' in L[i]){ L[i].postMessage({ type:'drb-chat-open', key:key }); return L[i].focus(); } }
     if (self.clients.openWindow) return self.clients.openWindow('./');
   }));
