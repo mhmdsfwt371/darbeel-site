@@ -11845,6 +11845,7 @@ var SOL_LINES = {}, SOL_Q = ''; PV.PAT_NAME = '';
 PV.MYPOS = null; PV.POS_WATCH = 0;
 
 function posWatch(){
+  if (!PV.FB_CFG.apiKey) return;   /* the open demo asks for a location only when a button needs it */
   if (typeof navigator === 'undefined' || !navigator.geolocation) return;
   try{
     PV.POS_WATCH = navigator.geolocation.watchPosition(function(p){
@@ -25670,7 +25671,7 @@ function hmRow(o){
 /* Works outdoors: crews and their supervisors. */
 function hmOut(){ return isFieldRole(ROLE) && rankOf(ROLE) < rankOf('dispatch') && effRole(ROLE) !== 'engineer'; }
 function hmBar(){
-  var on = STATE.meta.online !== false && (typeof navigator === 'undefined' || navigator.onLine !== false), q = (STATE.queue || []).length + (typeof PHOTO_Q !== 'undefined' && PHOTO_Q ? PHOTO_Q.length : 0), h = '';
+  var on = STATE.meta.online !== false && (typeof navigator === 'undefined' || navigator.onLine !== false), q = (STATE.queue || []).filter(function(it){ return it && it.kind !== 'presence' && it.kind !== 'stats'; }).length + (typeof PHOTO_Q !== 'undefined' && PHOTO_Q ? PHOTO_Q.length : 0), h = '';
   if (hmOut()){ var r = attToday();
     h += !r || !r.in ? btn('بدأت يومي', 'btn-secondary btn-sm', ' data-attin="1"') : r.out ? '<span class="pill">' + esc(t('أنهيت')) + ' <b class="num">' + esc(hm(r.out.at)) + '</b></span>' : btn(t('أنهيت يومي') + ' \u00b7 ' + hm(r.in.at), 'btn-quiet btn-sm', ' data-attout="1"'); }
   if (!on) h += '<span class="pill wrn">' + esc(t('بلا شبكة')) + (q ? ' \u00b7 ' + nm(q) + ' ' + esc(t('محفوظة على جهازك')) : '') + '</span>';
@@ -25772,6 +25773,7 @@ function hmOwners(){
 function hmDate(d){ var x = typeof d === 'number' ? dayKey(d) : String(d || ''); return x ? fmtDate(x, x.slice(0, 4) === dayKey(Date.now()).slice(0, 4) ? { day:'numeric', month:'long' } : { day:'numeric', month:'long', year:'numeric' }) : ''; }
 /* On a phone the top bar keeps the project, the page and sync; the helpers move to the foot of the menu. */
 function barTools(){
+  var pb = CUR === 'home' && document.querySelector('#content [data-pushnow]'); if (pb && !(STATE.queue || []).length) pb.remove();
   var T = document.querySelector('.topbar-tools'), F = document.querySelector('.sidebar-foot'), B = document.querySelector('.topbar'); if (!T || !F || !B || typeof window.matchMedia !== 'function') return;
   var m = !!window.matchMedia('(max-width:720px)').matches; if (m && T.parentNode !== F) F.insertBefore(T, F.firstChild); else if (!m && T.parentNode !== B) B.appendChild(T);
   if (!barTools.on){ barTools.on = 1; window.addEventListener('resize', barTools); }
