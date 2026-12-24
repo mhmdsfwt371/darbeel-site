@@ -1348,7 +1348,7 @@ html[dir="rtl"] :is(.pj-k,.hm-sth,.pj-e,.hm-e) .num{direction:rtl;unicode-bidi:i
 .pj-path .half i{background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand);font-size:11px} .pj-path.sm .half i{font-size:0;background:color-mix(in srgb,var(--brand) 40%,transparent)}
 .sidebar-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center} .sidebar-foot>*{margin:0!important;min-width:0} .sidebar-foot .who,.sidebar-foot .topbar-tools,.sidebar-foot .credit,.sidebar-foot .foot-more[open]{grid-column:1/-1} .sidebar-foot .who:empty{display:none} .sidebar-foot .foot-row,.sidebar-foot .foot-row select{margin:0;width:100%} .sidebar-foot .skin-row{flex-wrap:nowrap;gap:4px} .sidebar-foot .skin-row .chip{padding-inline:6px;min-width:0} .foot-more .btn{white-space:normal}
 @media (max-width:720px){.page-head:has(.head-acts>button:only-child){flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between} .page-head:has(.head-acts>button:only-child) .head-acts{width:auto;flex:0 0 auto}}
-.shell,.content{overflow-x:clip}
+body,.shell,.content{overflow-x:clip}
 label.btn{justify-content:center;text-align:center}
 @media (max-width:900px){.content{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
 
@@ -25334,6 +25334,7 @@ PV.NAV_ICO = {
   'يومي':'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
   'المتابعة والتقارير':'<path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/>',
   'الإدارة':'<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  home:'<path d="m4 11 8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   map:'<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4.5L15 7 9 4z"/><path d="M9 4v13.5M15 7v13.5"/>',
   'المساعدة':'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.6"/><path d="M12 16.6v.1"/>'
 };
