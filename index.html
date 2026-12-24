@@ -1346,6 +1346,11 @@ html[dir="rtl"] :is(.pj-k,.hm-sth,.pj-e,.hm-e) .num{direction:rtl;unicode-bidi:i
 #themeBtn{display:none} .sidebar-foot .skin-row{margin:6px 0}
 @media (max-width:720px){.topbar .ver-tag{display:none} .topbar{flex-wrap:nowrap}.topbar .crumb{flex:1 1 auto;min-width:0}}
 .pj-path .half i{background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand);font-size:11px} .pj-path.sm .half i{font-size:0;background:color-mix(in srgb,var(--brand) 40%,transparent)}
+.sidebar-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center} .sidebar-foot>*{margin:0!important;min-width:0} .sidebar-foot .who,.sidebar-foot .topbar-tools,.sidebar-foot .credit,.sidebar-foot .foot-more[open]{grid-column:1/-1} .sidebar-foot .who:empty{display:none} .sidebar-foot .foot-row,.sidebar-foot .foot-row select{margin:0;width:100%} .sidebar-foot .skin-row{flex-wrap:nowrap;gap:4px} .sidebar-foot .skin-row .chip{padding-inline:6px;min-width:0} .foot-more .btn{white-space:normal}
+@media (max-width:720px){.page-head:has(.head-acts>button:only-child){flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between} .page-head:has(.head-acts>button:only-child) .head-acts{width:auto;flex:0 0 auto}}
+.shell,.content{overflow-x:clip}
+label.btn{justify-content:center;text-align:center}
+@media (max-width:900px){.content{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
 
 
 
@@ -1496,7 +1501,7 @@ function drbChunkReady(){
 
   try { if (typeof whatsNewMaybe === 'function' && whatsNewMaybe.pending){ whatsNewMaybe.pending = false; if (whatsNewMaybe() && typeof render === 'function') render(1); } } catch (e3){ LS_ERR = e3; }
 }
-var I18N_FILE = 'i18n/dict-4ee55a2151.js', I18N_STATE = 0, I18N_WAIT = [];
+var I18N_FILE = 'i18n/dict-0a04d54293.js', I18N_STATE = 0, I18N_WAIT = [];
 function i18nLoad(){
   if (I18N_STATE || typeof document === 'undefined') return;
   if (typeof window !== 'undefined' && window.__DRB_DICT_SRC){ try { I18N_STATE = 1; (0, eval)(window.__DRB_DICT_SRC); if (I18N_STATE !== 2) i18nReady(); return; } catch (e){ LS_ERR = e; } }
@@ -2195,7 +2200,7 @@ function btn(label, kind, extra){
 function pageHead(eyebrow, title, lede, right){
   if (typeof navGroupOf === 'function') eyebrow = navGroupOf(CUR) || eyebrow;
   if (lede && typeof helpOf === 'function' && helpOf(TABS[CUR] ? tabCur(CUR) : CUR)) lede = '';
-  if (TABS[CUR] && tabCur(CUR) !== CUR){ var tbN = TABS[CUR].filter(function(x){ return x[0] === tabCur(CUR); })[0]; if (tbN){ eyebrow = (navGroupOf(CUR) ? t(navGroupOf(CUR)) + ' · ' : '') + t(title); title = tbN[1]; } }
+  if (TABS[CUR] && tabCur(CUR) !== CUR){ var tbN = TABS[CUR].filter(function(x){ return x[0] === tabCur(CUR); })[0]; if (tbN){ eyebrow = CUR === 'forms' && tbN[1] === 'المسح' ? t('المسح الميداني') : (navGroupOf(CUR) ? t(navGroupOf(CUR)) + ' · ' : '') + t(title); title = tbN[1]; } }
   var canExp = (typeof SHEETS === 'object') && !!SHEETS[CUR];
   return '<div class="page-head"><div>' + (t(eyebrow) === t(title) ? '' : '<span class="eyebrow">'+esc(t(eyebrow))+'</span>')
     + '<h1>'+esc(t(title))+'</h1>'
@@ -25794,7 +25799,7 @@ function hmProject(){
   var M = mileList().filter(function(m){ return mileDone(m) < 1 && mileDateOf(m); }).slice(0, 3), td = dayKey(Date.now()), last = mileList().map(mileDateOf).filter(Boolean), dH = 0;
   mileList().forEach(function(m){ if (/تسليم/.test(m.n) && !dH) dH = Date.parse(mileDateOf(m)) || 0; });
   return (typeof prjPath === 'function' ? '<div class="hm-path">' + prjPath(prjStage(prjSum()), 0, prjSum()) + '</div>' : '') + '<section class="hm-proj">' + hmStage('المسح', ap, tot, +cfgGet('dueSurvey') || 0, apW, 'pace') + hmStage('التركيب', ins, tot, +cfgGet('dueInstall') || 0, insW, 'pace') + hmStage('التسليم', ho, tot, dH, hoW, may('approve') ? 'hand' : 'pace') + '</section>'
-    + (M.length ? '<section class="hm-list"><h3><span>' + esc(t('المواعيد القادمة')) + '</span></h3>' + M.map(function(m){ var d = mileDateOf(m), n = Math.ceil((Date.parse(d) - Date.now()) / 864e5), w = typeof wbsRow === 'function' ? wbsRow(m.id) : null, dep = m.dep ? (mileList().filter(function(x){ return x.id === m.dep; })[0] || {}).n : '';
+    + (M.length ? '<section class="hm-list"><h3><span>' + esc(t('المواعيد')) + '</span></h3>' + M.map(function(m){ var d = mileDateOf(m), n = Math.ceil((Date.parse(d) - Date.now()) / 864e5), w = typeof wbsRow === 'function' ? wbsRow(m.id) : null, dep = m.dep ? (mileList().filter(function(x){ return x.id === m.dep; })[0] || {}).n : '';
         return '<button type="button" class="hm-row" data-p="' + (seesPage('wbs') ? 'wbs' : 'miles') + '"><span class="hm-m"><b>' + esc(m.n) + '</b><small>' + [w && w.resp ? esc(w.resp) : '', dep ? esc(t('بعد')) + ' ' + esc(dep) : ''].filter(Boolean).join(' \u00b7 ') + '</small></span><span class="hm-e"><b class="' + (d < td ? 'bad' : '') + '">' + esc(hmDate(d)) + '</b><small>' + (d < td ? esc(t('متأخر')) + ' ' : esc(t('بعد')) + ' ') + esc(hmDn(n)) + '</small></span></button>'; }).join('') + '</section>' : '');
 }
 function hmMoney(){ var cap = cfgN(cfgGet('budCap')) || 0, sp = buysSpent(); if (!cap) return ''; var p = Math.min(100, Math.round(sp / cap * 100)); return '<section class="hm-proj"><button type="button" class="hm-st" data-hmq="p|buys"><span class="hm-sth"><b>' + esc(t('المنصرف من الميزانية')) + '</b><span class="num">' + nm(p) + '٪</span></span><span class="hm-track"><i style="width:' + p + '%"></i></span><small>' + nm(sp) + ' ' + esc(t('من')) + ' ' + nm(cap) + ' ' + esc(t('ريال')) + '</small></button></section>'; }
