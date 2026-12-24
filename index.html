@@ -3286,6 +3286,12 @@ var DEV_ID = (function(){
 })();
 PV._uidSeq = 0;
 function uid36(){ return DEV_ID + '-' + Date.now().toString(36) + '-' + (++PV._uidSeq).toString(36); }
+/* A record in the changes, non-conformity, incident and certificate registers keeps its own document (rid) and number (no).
+   The lists are sorted newest first, so a place in a list is not a number: with it, approving one record overwrote another. */
+function recNew(pre, L, x){ var m = 0; L.forEach(function(y){ var k = /^[A-Z]+-(\d+)$/.exec(String(y.no || y.rid || '')); if (k) m = Math.max(m, +k[1]); }); x.no = pre + (m + 1); x.rid = pre + uid36(); return x; }
+/* What is still waiting to upload stays in the list when the list is read again. */
+function recPend(kind, L){ (STATE.queue || []).forEach(function(q){ if (q.kind !== kind) return; for (var i = L.length - 1; i >= 0; i--) if (L[i].rid === q.id) L.splice(i, 1); if (q.v) L.push(Object.assign({ rid:q.id, no:q.id }, q.v)); }); return L; }
+function recOf(d){ var v = d.data(); v.rid = d.id; if (!v.no) v.no = d.id; return v; }
 
 var CORE = {
   get:  function(kind, id){ var b = STATE[kind]; return b ? b[id] : undefined; },
@@ -3767,6 +3773,7 @@ var FB = {
     var vv = Object.assign({}, v);
     var roOnly = STATE.meta && (STATE.meta.role === 'viewer' || STATE.meta.role === 'exec');
     if (!roOnly && CORE.TOMB && CORE.TOMB[kind] && vv.deleted !== true) vv.deleted = false;
+    if (prjCloudOn() && vv._by && !vv._own && PV.PID !== 'main' && !/^(users|presence|projects)$/.test(kind)) vv._own = vv._by;   /* who made it: written once, the rules read it */
     if (kind === 'recs' && vv.deleted !== true && vv.quick && typeof recIsQuick === 'function' && !recIsQuick(v)) vv.quick = 0;
 
     if (kind === 'sites' && vv.iot && typeof vv.iot === 'object'){ vv.iotJ = JSON.stringify(vv.iot); delete vv.iot; }
@@ -3913,16 +3920,18 @@ var FB = {
     if (opt && opt.since) (STATE.meta.pullAt || (STATE.meta.pullAt = {}))['feed:' + col] = Date.now();
     return q().get().then(function(sn){ capSeen(sn, capOfQuery(q), 'تغذية ' + col); apply(sn, true); }).catch(err || function(){});
   },
+  /* Custom roles are defined once for everyone; every other setting belongs to its project. */
+  sref: function(n){ return (n === 'roles' && prjCloudOn() ? FB.db.collection('settings') : DB.col('settings')).doc(n); },
   sdoc: function(name, apply, err){
     FB.SDOCS[name] = { apply:apply, err:err }; (PV.FEED_AT = PV.FEED_AT || {}).settings = Date.now();
-    return DB.col('settings').doc(name).get().then(apply).catch(err || function(){});
+    return FB.sref(name).get().then(apply).catch(err || function(){});
   },
   refeed: function(cols){
     if (!FB.ready || !FB.db) return Promise.resolve(0);
     var now = Date.now(), FT = (PV.FEED_AT = PV.FEED_AT || {}), P = [];
     (cols || []).forEach(function(c){
       if (now - (FT[c] || 0) < 90000) return;
-      if (c === 'settings'){ FT.settings = now; Object.keys(FB.SDOCS).forEach(function(n){ var S = FB.SDOCS[n]; P.push(DB.col('settings').doc(n).get().then(S.apply).catch(S.err || function(){})); }); return; }
+      if (c === 'settings'){ FT.settings = now; Object.keys(FB.SDOCS).forEach(function(n){ var S = FB.SDOCS[n]; P.push(FB.sref(n).get().then(S.apply).catch(S.err || function(){})); }); return; }
       var F = FB.FEEDS[c]; if (!F || !F.gate()) return; FT[c] = now;
       var q = F.q(), full = true;
       if (F.opt.since){ var at = STATE.meta.pullAt || (STATE.meta.pullAt = {}); if (at['feed:' + c]){ q = q.where('_at', '>', at['feed:' + c] - 120000); full = false; } at['feed:' + c] = now; }
@@ -4243,8 +4252,8 @@ var FB = {
       FB.feed('changes', function(){ return office; }, function(){ return DB.col('changes').limit(1000); }, function(sn, full){
         FB.readCount = (FB.readCount || 0) + sn.size;
         var arr = [];
-        sn.forEach(function(d){ arr.push(d.data()); });
-        arr.sort(function(a,b){ return (b.at || 0) - (a.at || 0); });
+        sn.forEach(function(d){ arr.push(recOf(d)); });
+        recPend('changes', arr); arr.sort(function(a,b){ return (b.at || 0) - (a.at || 0); });
         CHANGES.length = 0;
         arr.forEach(function(x){ CHANGES.push(x); });
       }, function(e){ softErr('سحب ضبط التغيير', e, 'تعذّر سحب سجل طلبات التغيير'); }, {});
@@ -4252,8 +4261,8 @@ var FB = {
       FB.feed('ncr', function(){ return office; }, function(){ return DB.col('ncr').limit(1000); }, function(sn, full){
         FB.readCount = (FB.readCount || 0) + sn.size;
         var arr = [];
-        sn.forEach(function(d){ arr.push(d.data()); });
-        arr.sort(function(a,b){ return (b.at || 0) - (a.at || 0); });
+        sn.forEach(function(d){ arr.push(recOf(d)); });
+        recPend('ncr', arr); arr.sort(function(a,b){ return (b.at || 0) - (a.at || 0); });
         NCRS.length = 0;
         arr.forEach(function(x){ NCRS.push(x); });
       }, function(e){ softErr('سحب عدم المطابقة', e, 'تعذّر سحب سجل عدم المطابقة'); }, {});
@@ -4261,8 +4270,8 @@ var FB = {
       FB.feed('ipc', function(){ return true; }, function(){ return DB.col('ipc').limit(1000); }, function(sn, full){
         FB.readCount = (FB.readCount || 0) + sn.size;
         var arr = [];
-        sn.forEach(function(d){ arr.push(d.data()); });
-        arr.sort(function(a,b){ return (b.at || 0) - (a.at || 0); });
+        sn.forEach(function(d){ arr.push(recOf(d)); });
+        recPend('ipc', arr); arr.sort(function(a,b){ return (b.at || 0) - (a.at || 0); });
         IPCS.length = 0;
         arr.forEach(function(x){ IPCS.push(x); });
       }, function(e){ softErr('سحب المستخلصات', e, 'تعذّر سحب سجل المستخلصات'); }, {});
@@ -4270,8 +4279,8 @@ var FB = {
       FB.feed('hse', function(){ return true; }, function(){ return DB.col('hse').limit(1000); }, function(sn, full){
         FB.readCount = (FB.readCount || 0) + sn.size;
         var arr = [];
-        sn.forEach(function(d){ arr.push(d.data()); });
-        arr.sort(function(a,b){ return (b.at || 0) - (a.at || 0); });
+        sn.forEach(function(d){ arr.push(recOf(d)); });
+        recPend('hse', arr); arr.sort(function(a,b){ return (b.at || 0) - (a.at || 0); });
         HSE.incidents.length = 0;
         HSE.lost = 0;
         arr.forEach(function(x){ HSE.incidents.push(x); HSE.lost += cfgN(x.lost); });
@@ -9430,7 +9439,7 @@ var GED_REG = {
 GED_REG.tr = { t:'تجربة', del:'trdel', list:function(){ return trialRows(); }, key:'id', save:function(){ trialSave(); }, may:'settings',
   f:[['n','اسم التجربة'], ['date','التاريخ'], ['hours','الساعات','n'], ['rep','رابط التقرير']] };
 GED_REG.hse = { t:'حادث سلامة', del:'hsedel', list:function(){ return HSE.incidents; }, key:'#', may:'approve',
-  save:function(id, x){ CORE.dirty('hse', 'INC-' + (HSE.incidents.length - (+id)), x); if (typeof hseRecount === 'function') hseRecount(); },
+  save:function(id, x){ CORE.dirty('hse', x.rid, x); if (typeof hseRecount === 'function') hseRecount(); },
   f:[['why','الوصف والإجراء'], ['kind','النوع'], ['site','النقطة'], ['lost','أيام ضائعة','n']] };
 GED_REG.depmem = { t:'عضو فريق', del:'depmemrm', list:function(){ var tm = teamOf(CTEAM_CUR); return tm ? tm.members : []; }, key:'#', may:'users',
   save:function(){ var tm = teamOf(CTEAM_CUR); if (tm) CORE.dirty('teams', tm.id, tm); },
@@ -9480,9 +9489,9 @@ function gedHtml(){
 }
 
 PV.GDEL_REG = {
-  ncr: { t:'بلاغ عدم مطابقة', anchor:'ncrok', may:'approve', run:function(i){ var x = NCRS[+i]; if (!x) return ''; x.st = 'ملغى'; x.cancelBy = STATE.meta.name || ''; x.cancelAt = Date.now(); CORE.dirty('ncr', 'NCR-' + (+i + 1), x); return x.cat || ('NCR-' + (+i + 1)); } },
-  ipc: { t:'مستخلص', anchor:'ipcok', may:'money', run:function(i){ var x = IPCS[+i]; if (!x || x.st !== 'مقدَّم') return ''; x.st = 'ملغى'; x.cancelBy = STATE.meta.name || ''; x.cancelAt = Date.now(); CORE.dirty('ipc', 'IPC-' + (+i + 1), x); return x.period || ('IPC-' + (+i + 1)); } },
-  chg: { t:'طلب تغيير', anchor:'chgok', may:'approve', run:function(i){ var x = CHANGES[+i]; if (!x || x.st !== 'مقدَّم') return ''; x.st = 'ملغى'; x.cancelBy = STATE.meta.name || ''; x.cancelAt = Date.now(); CORE.dirty('changes', 'CR-' + (+i + 1), x); return x.kind || ('CR-' + (+i + 1)); } },
+  ncr: { t:'بلاغ عدم مطابقة', anchor:'ncrok', may:'approve', run:function(i){ var x = NCRS[+i]; if (!x) return ''; x.st = 'ملغى'; x.cancelBy = STATE.meta.name || ''; x.cancelAt = Date.now(); CORE.dirty('ncr', x.rid, x); return x.cat || x.no; } },
+  ipc: { t:'مستخلص', anchor:'ipcok', may:'money', run:function(i){ var x = IPCS[+i]; if (!x || x.st !== 'مقدَّم') return ''; x.st = 'ملغى'; x.cancelBy = STATE.meta.name || ''; x.cancelAt = Date.now(); CORE.dirty('ipc', x.rid, x); return x.period || x.no; } },
+  chg: { t:'طلب تغيير', anchor:'chgok', may:'approve', run:function(i){ var x = CHANGES[+i]; if (!x || x.st !== 'مقدَّم') return ''; x.st = 'ملغى'; x.cancelBy = STATE.meta.name || ''; x.cancelAt = Date.now(); CORE.dirty('changes', x.rid, x); return x.kind || x.no; } },
 
   mv:  { t:'حركة مخزون', anchor:'mvdel', direct:true, may:'inventory', run:function(id){ var L = STATE.moves || [], i = -1; L.forEach(function(m, k){ if (m && m.id === id) i = k; });
          if (i < 0) return ''; var m = L[i]; if (m.kind === 'استهلاك' || Date.now() - (+m.at || 0) >= 864e5) return ''; L.splice(i, 1); CORE.set('moves', id, null); return m.kind + ' · ' + m.item + ' × ' + m.qty; } },
@@ -18769,7 +18778,7 @@ function hseSet(i, patch){
   x.editBy = STATE.meta.name || '';
   x.editAt = Date.now();
   hseRecount();
-  CORE.dirty('hse', 'INC-' + (HSE.incidents.length - i), x);
+  CORE.dirty('hse', x.rid, x);
   logEvent('تعديل حادث — ' + x.kind + ' \u00b7 ' + Object.keys(patch).join('،'));
 }
 
@@ -20728,7 +20737,7 @@ var SHEETS = {
   ncr: function(){
     var out = [['المعرّف','النقطة','الفئة','الخطورة','الوصف','الحالة','المُبلِّغ']];
     NCRS.forEach(function(x, i){
-      out.push(['NCR-' + (i+1), x.site || '', x.cat, x.sev, x.why, x.st, x.by]);
+      out.push([x.no || '', x.site || '', x.cat, x.sev, x.why, x.st, x.by]);
     });
     return out;
   },
@@ -20736,7 +20745,7 @@ var SHEETS = {
     var out = [['المعرّف','الفترة','المبلغ','استقطاع ٪','الصافي','الحالة']];
     IPCS.forEach(function(x, i){
       var r = Math.round(x.amt * x.retPct / 100);
-      out.push(['IPC-' + (i+1), x.period, x.amt, x.retPct, x.amt - r, x.st]);
+      out.push([x.no || '', x.period, x.amt, x.retPct, x.amt - r, x.st]);
     });
     return out;
   },
@@ -29960,6 +29969,6 @@ iotDashHtml.board = function(rows, camps, F){
     + '<p class="hint" style="margin:10px 0 0;font-size:12px">' + esc(t('اضغط أي مربع يفتح قايمته')) + ' \u00b7 ' + nm(ms) + ' ' + esc(t('مللي ثانية')) + '</p>';
 };
 </script>
-<script defer src="app-office.js?v=1.0-cbf9be36"></script>
+<script defer src="app-office.js?v=1.0-22278353"></script>
 </body>
 </html>
