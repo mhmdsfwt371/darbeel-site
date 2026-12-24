@@ -1,0 +1,33 @@
+{
+ "name": "دربيل — المسح والتركيب والتسليم",
+ "short_name": "دربيل",
+ "description": "منصة المشاريع الميدانية متعددة الجهات: من التخطيط والمسح إلى التركيب والتسليم",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#fbf7f0",
+ "theme_color": "#4A1D4F",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./"
+}
