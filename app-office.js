@@ -11147,11 +11147,82 @@ if (typeof document === 'object' && document.addEventListener){
 }
 /* Projects: switching between them, starting one in a minute from a template or from a finished project, and changing everything a project is made of from its own screens. */
 PV.PRJS_AT = 0; PV.NP = null; PV.PSEL = {};
-function prjsMap(){ if (!PV.PRJS){ try { PV.PRJS = JSON.parse(lsGet('drb.prjs') || '{}') || {}; } catch (e){ PV.PRJS = {}; } } return PV.PRJS; }
-function prjPull(force){
+function prjsMapLocal(){ if (!PV.PRJS){ try { PV.PRJS = JSON.parse(lsGet('drb.prjs') || '{}') || {}; } catch (e){ PV.PRJS = {}; } } return PV.PRJS; }
+function prjPullLocal(force){
   if (!FB.ready || !FB.db || (!force && Date.now() - PV.PRJS_AT < 6e4)) return Promise.resolve(); PV.PRJS_AT = Date.now();
   return DB.col('projects').get().then(function(sn){ var m = {}; sn.forEach(function(d){ m[d.id] = d.data(); }); PV.PRJS = m; lsSet('drb.prjs', JSON.stringify(m)); var me = m[PV.PID];
     if (me && (+me._at || 0) > (+PV.PRJ._at || 0) && !PV.PRJ_DIRTY){ var was = JSON.stringify([PV.PRJ.types, PV.PRJ.zones, PV.PRJ.items]); prjPut(me); if (prjGen() && JSON.stringify([me.types, me.zones, me.items]) !== was) prjVocab(); render(1); } prjChip(); if (document.getElementById('prjList')) prjSheet(); }).catch(function(e){ softErr('سحب المشاريع', e, ''); });
+}
+/* Configured cloud projects require an authenticated UID and current server evidence.
+ * Keep the standalone local demo's previous behavior; this is not full tenant cache isolation.
+ */
+function prjCloudScoped(){ return !!(PV.FB_CFG && PV.FB_CFG.apiKey); }
+function prjCloudUid(){
+  var u = FB && FB.auth && FB.auth.currentUser, uid = u && typeof u.uid === 'string' ? u.uid : '';
+  return uid && STATE.meta && STATE.meta.uid === uid ? uid : '';
+}
+function prjClearIndexUI(){
+  if (typeof document !== 'undefined' && document.getElementById){
+    var e = document.getElementById('prjList'); if (e) e.textContent = '';
+  }
+}
+function prjResetProjectIndex(){
+  if (!prjCloudScoped()) return; // Preserve offline demo storage; do not erase user data.
+  PV.PRJS_SCOPE_UID = null; PV.PRJS = Object.create(null); PV.PRJS_ADMIN = false; PV.PRJS_AT = 0;
+  PV.PRJS_REQ = (PV.PRJS_REQ || 0) + 1; prjClearIndexUI();
+}
+function prjScopeSync(){
+  var uid = prjCloudUid();
+  if (PV.PRJS_CLOUD_INDEX !== true || PV.PRJS_SCOPE_UID !== uid){
+    prjResetProjectIndex(); PV.PRJS_SCOPE_UID = uid; PV.PRJS_CLOUD_INDEX = true;
+  }
+  return uid;
+}
+function prjsMap(){
+  if (!prjCloudScoped()){ if (PV.PRJS_CLOUD_INDEX === true){ PV.PRJS = null; PV.PRJS_CLOUD_INDEX = false; PV.PRJS_SCOPE_UID = null; PV.PRJS_ADMIN = false; PV.PRJS_AT = 0; PV.PRJS_REQ = (PV.PRJS_REQ || 0) + 1; } return prjsMapLocal(); }
+  prjScopeSync(); return PV.PRJS || (PV.PRJS = Object.create(null));
+}
+function prjRememberIndex(){
+  if (!prjCloudScoped()) lsSet('drb.prjs', JSON.stringify(PV.PRJS));
+}
+function prjCloudBackendReady(){ return !!(FB.ready && FB.db && !(typeof window !== 'undefined' && window.firebase && window.firebase.local === true)); }
+function prjRequestActive(uid, req){
+  return prjCloudScoped() && prjCloudBackendReady() && prjScopeSync() === uid && PV.PRJS_REQ === req;
+}
+function prjIn(p){ return typeof FB.open === 'function' ? FB.open(p) : p; }
+function prjPull(force){
+  if (!prjCloudScoped()){ prjsMap(); return prjPullLocal(force); }
+  var uid = prjScopeSync();
+  if (!uid || !prjCloudBackendReady()){ PV.PRJS = Object.create(null); PV.PRJS_ADMIN = false; prjClearIndexUI(); return Promise.resolve(); }
+  if (!force && Date.now() - PV.PRJS_AT < 6e4) return Promise.resolve();
+  PV.PRJS_AT = Date.now(); var req = PV.PRJS_REQ = (PV.PRJS_REQ || 0) + 1, u = FB.auth.currentUser;
+  var claim = (u && typeof u.getIdTokenResult === 'function') ?
+    Promise.resolve().then(function(){ return u.getIdTokenResult(); }).then(function(x){ return !!(x && x.claims && x.claims.project_admin === true); }).catch(function(){ return false; }) :
+    Promise.resolve(false);
+  return claim.then(function(admin){
+    if (!prjRequestActive(uid, req)) return null;
+    var q = DB.col('projects');
+    if (!admin) q = q.where('team', 'array-contains', uid);
+    return q.get({ source:'server' }).then(function(sn){ return { sn:sn, admin:admin }; });
+  }).then(function(result){
+    if (!result || !prjRequestActive(uid, req)) return;
+    var m = Object.create(null);
+    result.sn.forEach(function(d){
+      var p = prjIn(d.data() || {});
+      if (d.id !== 'main' && (result.admin || (Array.isArray(p.team) && p.team.indexOf(uid) !== -1))) m[d.id] = p;
+    });
+    PV.PRJS = m; PV.PRJS_ADMIN = result.admin; // Cloud index is memory-only.
+    var me = m[PV.PID]; if (!me && PV.PID !== 'main'){ prjRevoked(); return; }
+    if (me && (+me._at || 0) > (+PV.PRJ._at || 0) && !PV.PRJ_DIRTY){
+      var was = JSON.stringify([PV.PRJ.types, PV.PRJ.zones, PV.PRJ.items]);
+      prjPut(me); if (prjGen() && JSON.stringify([me.types, me.zones, me.items]) !== was) prjVocab(); render(1);
+    }
+    if (me) prjChip();
+    if (typeof document !== 'undefined' && document.getElementById('prjList')) prjSheet();
+  }).catch(function(e){
+    if (!prjRequestActive(uid, req)) return;
+    PV.PRJS = Object.create(null); PV.PRJS_ADMIN = false; prjClearIndexUI(); softErr('سحب المشاريع', e, '');
+  });
 }
 /* Keeps the profile this window works by, on the device too. */
 function prjPut(P){ PV.PRJ = PV.PID === 'main' ? Object.assign({}, PV.PRJ_MAIN, P, { classic:true, id:'main' }) : P; lsSet('drb.prj.' + PV.PID, JSON.stringify(PV.PRJ)); prjTouch(); }
@@ -11162,16 +11233,16 @@ function prjVocab(){
 /* One change to the project: kept here, sent to everyone. */
 function prjSave(patch, say){
   if (!prjMay()){ toast(t('إعدادات المشروع للمهندس وحده')); return false; }
-  var P = Object.assign({}, PV.PRJ, patch, { _at:Date.now(), by:STATE.meta.name || '' }); PV.PRJ_DIRTY = 1; prjPut(P); prjsMap()[PV.PID] = PV.PRJ; lsSet('drb.prjs', JSON.stringify(PV.PRJS)); if (prjGen()) prjVocab();
+  var P = Object.assign({}, PV.PRJ, patch, { _at:Date.now(), by:STATE.meta.name || '' }); PV.PRJ_DIRTY = 1; prjPut(P); prjsMap()[PV.PID] = PV.PRJ; prjRememberIndex(); if (prjGen()) prjVocab();
   if (prjGen() && patch.items) patch.items.forEach(function(i){ [['itPts', +i.pts || 1], ['itPrice', +i.price || 0], ['itPrep', +i.prep || 0], ['itAsm', +i.asm || 0]].forEach(function(a){ if (cfgGet(a[0], i.code) !== a[1]) cfgSet(a[0], i.code, a[1]); }); });
   var doc = Object.assign({}, PV.PRJ); if (PV.PID === 'main'){ delete doc.classic; } CORE.set('projects', PV.PID, doc); setTimeout(function(){ PV.PRJ_DIRTY = 0; }, 4000);
   logEvent('إعدادات المشروع: ' + (say || Object.keys(patch).join('، ')), ''); prjChip(); return true;
 }
 function prjMay(){ return may('settings') && rankOf(ROLE) >= rankOf('engineer'); }
-function prjSees(P){ return !P.team || !P.team.length || rankOf(ROLE) >= rankOf('engineer') || P.team.indexOf((STATE.meta || {}).uid || '') > -1 || P.team.indexOf(STATE.meta.name || '') > -1; }
-function prjAll(){ var m = prjsMap(), L = Object.keys(m).map(function(k){ return Object.assign({ id:k }, m[k]); }); if (!m[PV.PID]) L.push(PV.PRJ); return L.filter(function(P){ return prjSees(P) && (!P.gone || P.id === PV.PID); }).sort(function(a, b){ return a.id === PV.PID ? -1 : b.id === PV.PID ? 1 : (+b.at || 0) - (+a.at || 0); }); }
+function prjSees(P){ if (prjCloudScoped()){ var uid = prjScopeSync(); return !!(uid && P && P.id !== 'main' && (PV.PRJS_ADMIN === true || (Array.isArray(P.team) && P.team.indexOf(uid) !== -1))); } return !P.team || !P.team.length || rankOf(ROLE) >= rankOf('engineer') || P.team.indexOf((STATE.meta || {}).uid || '') > -1 || P.team.indexOf(STATE.meta.name || '') > -1; }
+function prjAll(){ var m = prjsMap(), cloud = prjCloudScoped(), L = Object.keys(m).map(function(k){ return cloud ? Object.assign(Object.create(null), m[k], { id:k }) : Object.assign({ id:k }, m[k]); }); if (!cloud && !m[PV.PID]) L.push(PV.PRJ); return L.filter(function(P){ return prjSees(P) && (!P.gone || P.id === PV.PID); }).sort(function(a, b){ return a.id === PV.PID ? -1 : b.id === PV.PID ? 1 : (+b.at || 0) - (+a.at || 0); }); }
 function prjSwitch(pid, page){
-  if (pid === PV.PID){ prjClose(); return; } var P = prjsMap()[pid]; if (!P) return;
+  if (pid === PV.PID){ prjClose(); return; } var P = prjsMap()[pid]; if (!P || (prjCloudScoped() && !prjSees(Object.assign(Object.create(null), P, { id:pid })))) return;
   toast(t('يُفتح') + ' ' + prjNm(P)); try { if (CORE.flush) CORE.flush(); } catch (e){ LS_ERR = e; }
   var go = function(){ try { localStorage.setItem('drb.pid', pid); if (pid === 'main') localStorage.setItem('drb.prj.main', JSON.stringify(P)); else localStorage.setItem('drb.prj.' + pid, JSON.stringify(P)); if (page) localStorage.setItem(pid === 'main' ? 'drb14.page' : 'drb14.page@' + pid, JSON.stringify({ at:Date.now(), cur:page, tab:'' })); } catch (e){ LS_ERR = e; }
     if (LDB.flush) LDB.flush(); if (PV.TABX) PV.TABX.save(); setTimeout(function(){ if (PV.PRJ_GO) PV.PRJ_GO(pid); else location.reload(); }, 350); };
@@ -11195,7 +11266,7 @@ function prjNm(P){
   try { return t(P.name); } finally { PV.SAY = s; PV.GSAY = g; }
 }
 function prjCard(P){
-  var S = P.id === PV.PID ? prjSum() : P.sum, st = S ? prjStage(S, P) : P.stage || 'plan', pc = S && S.n ? Math.round(S.hand / S.n * 100) : null, left = P.end ? isoGap(dayKey(Date.now()), P.end) : null;
+  var S = P.id === PV.PID ? prjSum() : P.sum, st = S ? prjStage(S, P) : P.stage || 'plan', pc = S && S.n ? Math.floor(S.hand / S.n * 100) : null, left = P.end ? isoGap(dayKey(Date.now()), P.end) : null;
   return '<button type="button" class="pj-card' + (P.id === PV.PID ? ' cur' : '') + '" data-prjgo="' + esc(P.id) + '" style="--pj:' + esc(P.clr || '#0E7C66') + '"><i class="pj-ic">' + esc(P.ic || '\u{1F3DF}\uFE0F') + '</i><span class="hm-m"><b>' + esc(prjNm(P)) + '</b><small>' + [esc(t(prjTplName(P))), esc(geoName(P.geo || 'SA')), S && S.n ? esc(nPts(S.n)) : ''].filter(Boolean).join(' \u00b7 ') + '</small>' + prjPath(st, 1, S) + '</span><span class="pj-e">' + (P.id === PV.PID ? '<em>' + esc(t('مفتوح')) + '</em>' : '') + (pc != null ? '<b class="num">' + nm(pc) + pctS() + '</b><small>' + esc(t('سُلّم')) + '</small>' : '') + (st !== 'done' && left != null ? '<small class="' + (left < 0 ? 'bad' : '') + '">' + esc(left < 0 ? t('فات موعده') : (LANG === 'ar' ? t('باقي') + ' ' + hmDn(left) : hmDn(left) + ' ' + t('باقية على الموعد'))) + '</small>' : '') + '</span></button>';
 }
 function prjSheet(){ prjPull(); shBox('المشاريع', '<div id="prjList" class="pj-list">' + prjAll().map(prjCard).join('') + '</div>', (prjMay() ? btn('مشروع جديد', 'btn-primary', ' data-prj="new"') : '') + btn('إغلاق', 'btn-quiet', ' data-prj="close"')); }
@@ -11221,15 +11292,15 @@ function ptCode(P, ty){ var L = Object.keys(P.types || {}); return 'T' + (L.inde
 function npMake(){
   npKeep(); var N = PV.NP, b = npBase(), nmv = N.name.trim(), at = Date.now(), me = STATE.meta.name || ''; if (!nmv){ toast(t('اكتب اسم المشروع')); var e = document.getElementById('np_name'); if (e) e.focus(); return; }
   if (!N.start || !N.end || N.end <= N.start){ toast(t('موعد النهاية بعد البداية')); return; }
-  var id = 'p' + at.toString(36), P = Object.assign(b, { id:id, name:nmv, client:N.client.trim(), geo:N.geo, start:N.start, end:N.end, budget:cfgN(N.budget), warranty:12, code:'P' + at.toString(36).slice(-3).toUpperCase(), status:'live', lang:LANG, at:at, by:me, zones:splitL(N.zones).length ? splitL(N.zones) : b.zones }), L = [];
+  var id = 'p' + at.toString(36), P = Object.assign(b, { id:id, name:nmv, client:N.client.trim(), geo:N.geo, start:N.start, end:N.end, budget:cfgN(N.budget), warranty:12, code:'P' + at.toString(36).slice(-3).toUpperCase(), status:'live', closed:'', team:prjCloudScoped() ? [prjCloudUid()] : [], lang:LANG, at:at, by:me, zones:splitL(N.zones).length ? splitL(N.zones) : b.zones }), L = [];
   P.contractor = PV.PRJ.contractor || ''; P.zones.forEach(function(z){ Object.keys(P.types).forEach(function(ty){ for (var i = 0; i < Math.min(2000, N.mix[ty] || 0); i++) L.push({ zone:z, type:ty }); }); });
   var seq = {}; L.forEach(function(x){ var q = seq[x.type] = (seq[x.type] || 0) + 1; x.id = P.code + '-' + ptCode(P, x.type) + '-' + ('000' + q).slice(-4); x.name = t(x.type) + ' ' + nm(q); x.sign = String(q); });
-  prjCreate(P, L).then(function(){ prjsMap()[id] = P; lsSet('drb.prjs', JSON.stringify(PV.PRJS)); shClose(); prjSwitch(id, 'prj'); }).catch(function(err){ softErr('إنشاء مشروع', err, 'لم يُنشأ المشروع، أعد المحاولة'); });
+  prjCreate(P, L).then(function(){ prjsMap()[id] = P; prjRememberIndex(); shClose(); prjSwitch(id, 'prj'); }).catch(function(err){ softErr('إنشاء مشروع', err, 'لم يُنشأ المشروع، أعد المحاولة'); });
 }
 function prjCreate(P, sites){
   var was = PV.PID, docs = prjDocs(P, sites, STATE.meta.name || '', Date.now()), W = [], u = (typeof FB === 'object' && FB.uid) || ''; if (P.keep){ docs.settings.pmo = { lessons:P.keep, stake:{}, wplan:{}, retros:{} }; delete P.keep; }
   Object.keys(docs).forEach(function(c){ Object.keys(docs[c]).forEach(function(k){ W.push(['projects/' + P.id + '/' + c, k, docs[c][k]]); }); });
-  P.sum = { n:sites.length, sv:0, ins:0, ok:0, hand:0, at:Date.now() }; P.stage = 'plan'; var b = FB.db.batch(), now = Date.now(); W.forEach(function(w){ b.set(FB.db.collection(w[0]).doc(w[1]), Object.assign({}, w[2], { _at:now, _by:u })); }); b.set(FB.db.collection('projects').doc(P.id), Object.assign({}, P, { _at:now, _by:u })); return b.commit();
+  P.sum = { n:sites.length, sv:0, ins:0, ok:0, hand:0, at:Date.now() }; P.stage = 'plan'; var b = FB.db.batch(), now = Date.now(); W.forEach(function(w){ b.set(FB.db.collection(w[0]).doc(w[1]), FB.clean(Object.assign({}, w[2], { _at:now, _by:u }))); }); b.set(FB.db.collection('projects').doc(P.id), FB.clean(Object.assign({}, P, { _at:now, _by:u }), prjCloudOn())); return b.commit();
 }
 /* What a finished project teaches the next one: its real kits, questions, challenges and lessons. */
 function prjReuse(){
@@ -14205,7 +14276,7 @@ function provSync(){
     Object.keys(local).forEach(function(k){ if (!cloud[k]) dropped++; });
     STATE.provision = cloud;
 
-    return DB.col('users').limit(500).get().then(function(us){
+    return prjOrgQ(DB.col('users')).limit(500).get().then(function(us){
       capSeen(us, 500, 'مطابقة الحسابات');
       FB.readCount = (FB.readCount || 0) + us.size;
       var U = STATE.users || {}, keepTemp = {};

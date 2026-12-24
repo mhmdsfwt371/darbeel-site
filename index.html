@@ -1804,6 +1804,38 @@ function dayOff(ts){ return prjGeo().off.indexOf(prjDow(ts)) > -1; }
 function curName(c){ c = c || prjGeo().cur; if (c === 'SAR') return LANG === 'ar' ? 'ريال' : LANG === 'ur' ? 'ریال' : 'SAR'; if (LANG === 'en') return c; if (LANG === 'ar' && (c === 'INR' || c === 'PKR')) return c === 'INR' ? 'روبية هندية' : 'روبية باكستانية'; try { return new Intl.DisplayNames([LANG], { type:'currency' }).of(c) || c; } catch (e){ return c; } }
 function geoName(c){ try { return new Intl.DisplayNames([LANG], { type:'region' }).of(c) || c; } catch (e){ return c; } }
 function tzName(z){ var s = String(z).split('/').pop().replace(/_/g, ' '); try { var p = new Intl.DateTimeFormat(LANG === 'ar' ? 'ar-EG' : LANG === 'ur' ? 'ur-PK' : 'en-GB', { timeZone:z, timeZoneName:'longGeneric' }).formatToParts(new Date()).filter(function(x){ return x.type === 'timeZoneName'; })[0]; return p ? p.value : s; } catch (e){ return s; } }
+function prjCloudOn(){ return !!(PV.FB_CFG && PV.FB_CFG.apiKey); }
+/* People are read inside their own organisation only; the access rules refuse a wider list. */
+function prjOrg(){ return String((STATE.meta || {}).org || ''); }
+function prjOrgQ(q){ return prjCloudOn() && !isBossHere() ? q.where('org', '==', prjOrg()) : q; }
+/* The owner is known by a claim the server signs, asked for once at sign-in. */
+function prjClaim(u){
+  PV.BOSS_UID = ''; if (!prjCloudOn() || !u || typeof u.getIdTokenResult !== 'function') return Promise.resolve(false);
+  return Promise.resolve().then(function(){ return u.getIdTokenResult(true); }).then(function(x){ var y = !!(x && x.claims && x.claims.project_admin === true); if (y) PV.BOSS_UID = u.uid; return y; }).catch(function(){ return false; });
+}
+/* What this device keeps belongs to one account. Another account signing in, or signing out, clears it first. */
+function prjWipeLocal(){
+  if (!prjCloudOn()) return Promise.resolve(false);
+  var L = [], base = 'darbeel-v14', dbs = [base], i, k;
+  try { for (i = 0; i < localStorage.length; i++) L.push(localStorage.key(i)); } catch (e){ LS_ERR = e; }
+  L.forEach(function(x){ if (!/^drb(14)?[.]/.test(x)) return; k = /^drb[.]prj[.](.+)$/.exec(x); if (k && k[1] !== 'main') dbs.push(base + '@' + k[1]); if (!/^drb14[.](dev|theme|lang|skin)$/.test(x)) try { localStorage.removeItem(x); } catch (e){ LS_ERR = e; } });
+  if (typeof idbDrop === 'function') try { idbDrop(); } catch (e){ LS_ERR = e; }
+  if (typeof indexedDB === 'undefined') return Promise.resolve(true);
+  return Promise.all(dbs.filter(function(x, n, a){ return a.indexOf(x) === n; }).map(function(n){ return new Promise(function(res){ try { var q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = function(){ res(); }; setTimeout(res, 4000); } catch (e){ LS_ERR = e; res(); } }); })).then(function(){ return true; });
+}
+/* Access was taken away while the app was open: the copy on this device goes, and with a stopped account the session too. */
+function prjRevoked(out){
+  if (!prjCloudOn() || PV.WIPING) return; PV.WIPING = true;
+  if (out) try { FB.auth.signOut(); } catch (e){ LS_ERR = e; }
+  var go = function(){ location.reload(); }; return prjWipeLocal().then(go, go);
+}
+/* true when the device was cleared for a new owner and the page is reloading. */
+function prjOwnDevice(uid){
+  if (!prjCloudOn() || !uid) return Promise.resolve(false); var was = ''; try { was = localStorage.getItem('drb.owner') || ''; } catch (e){ LS_ERR = e; }
+  var mark = function(){ try { localStorage.setItem('drb.owner', uid); } catch (e){ LS_ERR = e; } };
+  if (was === uid) return Promise.resolve(false);
+  PV.WIPING = true; return prjWipeLocal().then(function(){ mark(); location.reload(); return true; });
+}
 /* What a label says follows the project: its currency, its name, and plain words where the first project had words of its own. */
 PV.WORDS = {
   ar:[[/متابعة مشروع دربيل|مشروع دربيل/g, '\u0001'], [/(\s*[—·-]\s*)?(ل|ب)?موسم ٢٠٢[٥-٨](هـ)?/g, ''], [/الشاخص/g, 'الرقم'], [/شاخص/g, 'رقم'], [/المربعات/g, 'المناطق'], [/المربع/g, 'المنطقة'], [/المجمعات/g, 'المواقع'], [/المجمع/g, 'الموقع'], [/مجمعات/g, 'مواقع'], [/مجمع/g, 'موقع'], [/شركات الخدمة/g, 'الجهات'], [/شركة الخدمة/g, 'الجهة'], [/بعد الموسم/g, 'بعد المشروع'], [/الموسم/g, 'المشروع'], [/الممرات/g, 'النقاط'], [/(^|[^ء-ي])ممرات(?![ء-ي])/g, '$1نقاط'], [/بمولّد المجمع/g, 'بالمولّد'], [/الهيئة المنظمة|الهيئة/g, 'العميل']],
@@ -2555,7 +2587,7 @@ function idbGet(k){
 }
 
 function idbSet(k, v){
-  if (typeof PV === 'object' && PV.VIEW_AS) return Promise.resolve();
+  if (typeof PV === 'object' && (PV.VIEW_AS || PV.WIPING)) return Promise.resolve();   /* nothing is written back while the device is being cleared */
   return idbOpen().then(function(db){
     return new Promise(function(res, rej){
       var tx = db.transaction(PV.IDB_STORE, 'readwrite');
@@ -3583,7 +3615,9 @@ var CORE = {
     });
   },
 
-  pending: function(){ return STATE.queue.length; }
+  pending: function(){ return STATE.queue.length; },
+  /* What the person still has on this device: records and photos, never the app's own heartbeat. One count for every screen. */
+  waiting: function(){ return (STATE.queue || []).filter(function(it){ return it && it.kind !== 'presence' && it.kind !== 'stats'; }).length + (typeof PHOTO_Q !== 'undefined' && PHOTO_Q ? PHOTO_Q.length : 0); }
 };
 
 function pzInssRetry(){
@@ -3671,7 +3705,7 @@ var FB = {
         .then(function(c){
           return DB.col('users').doc(c.user.uid).set({
             name:(meta && meta.name) || user, user:user,
-            role:(meta && meta.role) || 'tech',
+            role:(meta && meta.role) || 'tech', org:(meta && meta.org) || prjOrg() || 'main',
             at:Date.now(), by:STATE.meta.name || '',
             _by:STATE.meta.uid || '', _at:Date.now()
           }).then(function(){ return { ok:true, uid:c.user.uid }; });
@@ -3689,12 +3723,12 @@ var FB = {
         .then(function(c){
           STATE.meta.uid = c.user.uid;
           STATE.meta.online = true;
-          return DB.col('users').doc(c.user.uid).get();
+          return prjOwnDevice(c.user.uid).then(function(){ return prjClaim(c.user); }).then(function(){ return DB.col('users').doc(c.user.uid).get(); });
         })
         .then(function(doc){
           var u = (doc && doc.exists) ? doc.data() : {};
           STATE.meta.role = isBossHere() ? 'admin' : (u.role || 'tech');
-          STATE.meta.name = u.name || user;
+          STATE.meta.name = u.name || user; STATE.meta.org = u.org || '';
           STATE.meta.kind = u.kind || '';
           if (u.mustChange) setTimeout(function(){ pwOpen(true); }, 900);
           return { ok:true, role:STATE.meta.role, name:STATE.meta.name };
@@ -3703,13 +3737,20 @@ var FB = {
     });
   },
 
-  clean: function(v){
+  /* pack: lists inside lists become { _a:[...] }, because the cloud store refuses them. Projects are the only records that hold one. */
+  clean: function(v, pack){
     if (v === undefined) return null;
     if (v === null || typeof v !== 'object') return (typeof v === 'number' && !isFinite(v)) ? null : v;
-    if (Array.isArray(v)) return v.map(FB.clean);
+    if (Array.isArray(v)) return v.map(function(x){ var y = FB.clean(x, pack); return pack === true && Array.isArray(y) ? { _a:y } : y; });
     var o = {};
-    Object.keys(v).forEach(function(k){ if (v[k] !== undefined) o[k] = FB.clean(v[k]); });
+    Object.keys(v).forEach(function(k){ if (v[k] !== undefined) o[k] = FB.clean(v[k], pack); });
     return o;
+  },
+  /* The way back of clean(): lists inside lists as the app knows them. */
+  open: function(v){
+    if (v === null || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(function(x){ return x && typeof x === 'object' && Array.isArray(x._a) && Object.keys(x).length === 1 ? FB.open(x._a) : FB.open(x); });
+    var o = {}; Object.keys(v).forEach(function(k){ o[k] = FB.open(v[k]); }); return o;
   },
   colOf: function(kind){
     return { recs:'recs', inss:'inss', tasks:'tasks', moves:'inventory',
@@ -3734,7 +3775,7 @@ var FB = {
   putOne: function(it){
     var ref = DB.col(FB.colOf(it.kind)).doc(String(it.id));
     if (it.v === null) return ref.delete();
-    return ref.set(FB.clean(FB.live(it.kind, Object.assign({}, it.v, { _by:STATE.meta.uid, _at:Date.now() }))), { merge:it.kind !== 'projects' });
+    return ref.set(FB.clean(FB.live(it.kind, Object.assign({}, it.v, { _by:STATE.meta.uid, _at:Date.now() })), it.kind === 'projects' && prjCloudOn()), { merge:it.kind !== 'projects' });
   },
 
   sameDoc: function(mine, theirs){
@@ -3797,7 +3838,7 @@ var FB = {
       if (!col){ console.warn('نوع بلا مجموعة: ' + it.kind); col = 'misc'; }
       var ref = DB.col(col).doc(String(it.id));
       if (it.v === null) w.delete(ref);
-      else w.set(ref, FB.clean(FB.live(it.kind, Object.assign({}, it.v, { _by:STATE.meta.uid, _at:Date.now() }))), { merge:it.kind !== 'projects' });
+      else w.set(ref, FB.clean(FB.live(it.kind, Object.assign({}, it.v, { _by:STATE.meta.uid, _at:Date.now() })), it.kind === 'projects' && prjCloudOn()), { merge:it.kind !== 'projects' });
     });
     return w.commit();
   },
@@ -3969,7 +4010,7 @@ var FB = {
     return Promise.resolve().then(function(){
 
       if (false && rankOf(ROLE) > 30){
-        FB.feed('users', function(){ return true; }, function(){ return DB.col('users').limit(300); }, function(sn, full){
+        FB.feed('users', function(){ return true; }, function(){ return prjOrgQ(DB.col('users')).limit(300); }, function(sn, full){
           FB.readCount = (FB.readCount || 0) + sn.size;
           if (!STATE.users) STATE.users = {};
           sn.forEach(function(d){ var u = d.data(); if (usrOut(u)) return; STATE.users[d.id] = u; });
@@ -4355,7 +4396,7 @@ function liveSmall(){
   pulseStop(); setTimeout(function(){ pulseWatch(); bridgeWatch(); }, 0);
   var watch = function(col, apply, cap, filt, filt2, newest){
     try {
-      var q = DB.col(col);
+      var q = DB.col(col); if (col === 'users') q = prjOrgQ(q);
 
       if (filt) q = filt.length === 3 ? q.where(filt[0], filt[1], filt[2]) : q.where(filt[0], '==', filt[1]);
       if (filt2) q = q.where(filt2[0], filt2[1], filt2[2]);
@@ -4692,11 +4733,12 @@ function softErr(where, e, tell){
 function syncBadge(){
   var el = document.getElementById('syncMeta');
   if (!el) return;
-  var n = CORE.pending();
+  var n = CORE.waiting();
 
   var mb = document.getElementById('syncMN'); if (mb){ if (n){ mb.textContent = nm(n); mb.hidden = false; } else { mb.textContent = ''; mb.hidden = true; } }
   try { idbBannerUpdate(); } catch (e){ LS_ERR = e; }
   var bn = document.getElementById('idbBannerN'); if (bn) bn.textContent = n ? '(' + nm(n) + ' ' + t('بانتظار الرفع') + ')' : '';
+  var pn = document.querySelector('.hm-bar [data-pushnow]'); if (pn){ if (n > 1) pn.textContent = nm(n) + ' ' + t('بانتظار الرفع'); else pn.parentNode.removeChild(pn); }   /* the home line follows the same count */
   var on = STATE.meta.online;
 
   var ts = '\u2014';
@@ -17363,6 +17405,7 @@ function presenceBeat(force){
   if (typeof pghLast === 'function' && typeof rdhKey === 'function') doc['pgh_' + rdhKey().slice(4)] = pghLast(7);
   try { if (typeof reqClaimRun === 'function') reqClaimRun(); } catch (eQ){ LS_ERR = eQ; }
   doc.reg = lsGet('drb14.regver') || '';
+  if ((STATE.meta || {}).org) doc.org = STATE.meta.org;
   STATE.presence = STATE.presence || {};
   STATE.presence[u] = doc;
   CORE.dirty('presence', u, doc);
@@ -17373,7 +17416,7 @@ function presenceFetch(force){
   if (!FB.ready || !FB.db) return Promise.resolve(0);
   if (!force && Date.now() - PV.PRES.fetchAt < 2 * 60000) return Promise.resolve(0);
   PV.PRES.fetchAt = Date.now();
-  return DB.col('presence').limit(500).get().then(function(sn){
+  return prjOrgQ(DB.col('presence')).limit(500).get().then(function(sn){
     capSeen(sn, 500, 'حضور الأجهزة');
     FB.readCount = (FB.readCount || 0) + sn.size;
     STATE.presence = STATE.presence || {};
@@ -18161,7 +18204,8 @@ var ROLE = 'tech';
 PV.BOSS_EMAILS = ['admin@darbeel.local'];
 
 function isBossHere(){
-  try { var u = FB.auth && FB.auth.currentUser; return !!(u && PV.BOSS_EMAILS.indexOf(String(u.email || '').toLowerCase()) > -1); }
+  try { var u = FB.auth && FB.auth.currentUser; if (PV.FB_CFG && PV.FB_CFG.apiKey) return !!(u && u.uid && PV.BOSS_UID === u.uid);   /* a real cloud: the server's claim, never an email */
+    return !!(u && PV.BOSS_EMAILS.indexOf(String(u.email || '').toLowerCase()) > -1); }
   catch (e){ return false; }
 }
 
@@ -21146,7 +21190,7 @@ PV.SHEET_NAMES = {
 EXP.xlsAll = false;
 
 function lsGet(k){ try { return localStorage.getItem(prjKey(k)); } catch (e){ LS_ERR = e; return null; } }
-function lsSet(k, v){ try { localStorage.setItem(prjKey(k), v); return true; } catch (e){ LS_ERR = e; return false; } }
+function lsSet(k, v){ if (PV.WIPING) return false; try { localStorage.setItem(prjKey(k), v); return true; } catch (e){ LS_ERR = e; return false; } }
 
 PV.JSZIP_LOADING = null;
 function jszipLoad(){
@@ -22282,6 +22326,7 @@ function libsLinePaint(){
 }
 /* Role switching, logout, add-to-home-screen prompts (incl. iPhone) and the login page. */
 function roleWatch(v){
+  if (v.active === false && prjCloudOn()){ prjRevoked(true); return; }
   var nr = isBossHere() ? 'admin' : (roleKnown(v.role) ? v.role : 'tech');
   if (nr === ROLE) return;
   var was = (ROLES[ROLE] || {}).n || ROLE;
@@ -22377,13 +22422,15 @@ function signOut(){
   }
   logEvent('تسجيل خروج — ' + (STATE.meta.name || ''));
   try { if (typeof liveStop === 'function') liveStop(); } catch (e){ LS_ERR = e; }
+  try { if (typeof prjResetProjectIndex === 'function') prjResetProjectIndex(); } catch (e){ LS_ERR = e; }
   try { if (FB && FB.auth && FB.auth.signOut) FB.auth.signOut(); } catch (e){ LS_ERR = e; }
 
   try { LSP.removeItem('drb14.session'); } catch (e){ LS_ERR = e; }
   STATE.meta.uid = ''; STATE.meta.online = false;
-  toast(t('خرجت — بياناتُك المحلية محفوظة'));
-
-  setTimeout(function(){ try { location.reload(); } catch (e){ LS_ERR = e; } }, 700);
+  PV.BOSS_UID = '';
+  var cloud = !!(PV.FB_CFG && PV.FB_CFG.apiKey), gone = function(){ setTimeout(function(){ try { location.reload(); } catch (e){ LS_ERR = e; } }, 700); };
+  toast(t(cloud ? 'خرجت — مُسحت بيانات المشاريع من هذا الجهاز' : 'خرجت — بياناتُك المحلية محفوظة'));
+  if (cloud){ PV.WIPING = true; prjWipeLocal().then(gone, gone); } else gone();
 }
 
 var INSTALL_EVT = null;
@@ -22551,13 +22598,13 @@ function autoSignIn(){
           if (!u){ res(false); return; }
           STATE.meta.uid = u.uid;
           STATE.meta.online = true;
-          DB.col('users').doc(u.uid).get().then(function(doc){
+          prjOwnDevice(u.uid).then(function(){ return prjClaim(u); }).then(function(){ return DB.col('users').doc(u.uid).get(); }).then(function(doc){
             FB.readCount = (FB.readCount || 0) + doc.size;
             var v = doc.exists ? (doc.data() || {}) : {};
 
             MYDOC.at = Date.now(); MYDOC.has = !!doc.exists;
             if (doc.exists){ STATE.users = STATE.users || {}; STATE.users[u.uid] = Object.assign({}, v); }
-            STATE.meta.name = v.name || lgRemembered();
+            STATE.meta.name = v.name || lgRemembered(); STATE.meta.org = v.org || '';
             ROLE = isBossHere() ? 'admin' : (roleKnown(v.role) ? v.role : 'tech');
             STATE.meta.role = ROLE;
 
@@ -25680,7 +25727,7 @@ function hmRow(o){
 /* Works outdoors: crews and their supervisors. */
 function hmOut(){ return isFieldRole(ROLE) && rankOf(ROLE) < rankOf('dispatch') && effRole(ROLE) !== 'engineer'; }
 function hmBar(){
-  var on = STATE.meta.online !== false && (typeof navigator === 'undefined' || navigator.onLine !== false), q = (STATE.queue || []).filter(function(it){ return it && it.kind !== 'presence' && it.kind !== 'stats'; }).length + (typeof PHOTO_Q !== 'undefined' && PHOTO_Q ? PHOTO_Q.length : 0), h = '';
+  var on = STATE.meta.online !== false && (typeof navigator === 'undefined' || navigator.onLine !== false), q = CORE.waiting(), h = '';
   if (hmOut()){ var r = attToday();
     h += !r || !r.in ? btn('بدأت يومي', 'btn-secondary btn-sm', ' data-attin="1"') : r.out ? '<span class="pill">' + esc(t('أنهيت')) + ' <b class="num">' + esc(hm(r.out.at)) + '</b></span>' : btn(t('أنهيت يومي') + ' \u00b7 ' + hm(r.in.at), 'btn-quiet btn-sm', ' data-attout="1"'); }
   if (!on) h += '<span class="pill wrn">' + esc(t('بلا شبكة')) + (q ? ' \u00b7 ' + nm(q) + ' ' + esc(t('محفوظة على جهازك')) : '') + '</span>';
@@ -29913,6 +29960,6 @@ iotDashHtml.board = function(rows, camps, F){
     + '<p class="hint" style="margin:10px 0 0;font-size:12px">' + esc(t('اضغط أي مربع يفتح قايمته')) + ' \u00b7 ' + nm(ms) + ' ' + esc(t('مللي ثانية')) + '</p>';
 };
 </script>
-<script defer src="app-office.js?v=1.0"></script>
+<script defer src="app-office.js?v=1.0-cbf9be36"></script>
 </body>
 </html>
