@@ -11449,7 +11449,7 @@ function ordResult(){
   return { schema:'safwoot-result/1', ref:P.order, 'for':'darbeel', status:done ? 'done' : 'needs_info', at:new Date().toISOString(), demo:!prjCloudScoped(),
     summary:(prjCloudScoped() ? '' : 'بيانات تجريبية. ') + (done ? 'اكتمل التسليم. ' : 'لم يكتمل بعد. ') + 'النقاط ' + s.n + '، مُسح ' + s.sv + '، رُكّب ' + s.ins + '، سُلّم ' + s.hand + '.' };
 }
-function ordSave(){ var r = ordResult(); if (r) dl(new Blob([JSON.stringify(r, null, 1)], { type:'application/json' }), r.ref + '.result.json'); else toast(ordSay('أضف نقاط المشروع أولًا.', 'Add the project points first.')); return r; }
+function ordSave(){ var r = ordResult(); if (r){ dl(new Blob([JSON.stringify(r, null, 1)], { type:'application/json' }), r.ref + '.result.json'); toast(ordSay('حُفظت النتيجة في التنزيلات، ويلتقطها صفووت منها.', 'Saved to Downloads, where Safwoot picks it up.')); } else toast(ordSay('أضف نقاط المشروع أولًا.', 'Add the project points first.')); return r; }
 function ordButtons(){
   if (!prjMay()) return '';
   return '<label class="btn btn-secondary" style="cursor:pointer">' + esc(ordSay('افتح ملف طلب', 'Open an order file')) + '<input type="file" accept=".json,application/json" data-ordfile="1" style="display:none"></label>'
@@ -11459,6 +11459,26 @@ if (typeof document !== 'undefined' && document.addEventListener) document.addEv
   var el = e.target, f = el && el.getAttribute && el.getAttribute('data-ordfile') && el.files && el.files[0]; if (!f) return; el.value = '';
   if (f.size > 1e5) toast(ordSay('الملف كبير جدًا.', 'The file is too large.')); else f.text().then(ordOpen);
 });
+
+function ordLinkRead(hash){
+  var m = /^#order=([A-Za-z0-9_-]{20,12000})$/.exec(String(hash || '')); if (!m) return '';
+  try { var b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new TextDecoder('utf-8', { fatal:true }).decode(a); } catch (e){ return '{}'; }
+}
+function ordLinkGo(){
+  var txt = ''; try { txt = sessionStorage.getItem('drb.ordlink') || ''; } catch (e){ LS_ERR = e; }
+  if (!txt || document.getElementById('lgGo') || !ROLE || !(STATE.sites || []).length) return false;
+  try { sessionStorage.removeItem('drb.ordlink'); } catch (e){ LS_ERR = e; }
+  Promise.resolve(prjPull(true)).then(function(){
+    var o = ordRead(txt), m = prjsMap(), have = o.bad ? '' : Object.keys(m).filter(function(k){ return m[k].order === o.ref && !m[k].gone; })[0];
+    if (have && have !== PV.PID) prjSwitch(have, 'prj'); else ordOpen(txt);
+  });
+  return true;
+}
+if (typeof window !== 'undefined' && typeof location !== 'undefined'){
+  PV.ORD_LINK = ordLinkRead(location.hash);
+  if (PV.ORD_LINK) try { sessionStorage.setItem('drb.ordlink', PV.ORD_LINK); history.replaceState(null, '', location.pathname + location.search); } catch (e){ LS_ERR = e; }
+  var ordWait = setInterval(function(){ var w = ''; try { w = sessionStorage.getItem('drb.ordlink'); } catch (e){ LS_ERR = e; } if (!w || ordLinkGo()) clearInterval(ordWait); }, 500);
+}
 
 function evN(x, d){ var m = Math.pow(10, d == null ? 0 : d); return Math.round(x * m) / m; }
 function evDay(ts){ return dayKey(ts); }
