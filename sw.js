@@ -1,5 +1,5 @@
 /* Offline shell: the app opens without a network after the first visit. */
-const CACHE = 'darbeel-v1.0-1a8ce820';
+const CACHE = 'darbeel-v1.0-92627429';
 const SHELL = [
   './',
   './index.html',

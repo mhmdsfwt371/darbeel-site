@@ -1279,7 +1279,7 @@ html[data-skin] .sidebar a:not(.active), html[data-skin] .sidebar .btn-quiet, ht
   #mbar .on{color:var(--brand)} #mbar .on svg{stroke-width:2.2}
   #mbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .content:not(.flush){padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
-  .mapwrap{height:calc(100vh - 104px);height:calc(var(--vh,1vh)*100 - 104px);height:calc(100dvh - 104px - env(safe-area-inset-bottom,0px))}
+  #mapWrap{flex:0 0 auto;height:calc(100vh - 118px - env(safe-area-inset-bottom,0px));height:calc(100dvh - 118px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
   body.kb #mbar,body.nav-open #mbar,body.kiosk #mbar{display:none}
 }
 @media print{ #mbar,.tgroups,.xbar{display:none !important} }
@@ -20186,6 +20186,8 @@ function mapInit(){
   var fz = mapFlySoon.id ? siteFind(mapFlySoon.id) : null;
   MAP = L.map(el, { preferCanvas:true, zoomControl:false, attributionControl:true })
          .setView(fz && fz.lat ? [fz.lat, fz.lng] : PV.MAP_HOME, fz && fz.lat ? 18 : 13);
+  /* Open on the whole project: a fixed place and zoom cuts it on a phone, and is the wrong city for a new project. */
+  if (!(fz && fz.lat)){ try { var fp = (STATE.sites || []).filter(function(x){ return +x.lat && +x.lng; }).map(function(x){ return [+x.lat, +x.lng]; }); if (fp.length) MAP.fitBounds(fp, { paddingTopLeft:[24, 120], paddingBottomRight:[24, 110], maxZoom:17, animate:false }); } catch (eF){ LS_ERR = eF; } }
   try { MAP.whenReady(vitMapReady); } catch (e){ vitMapReady(); }
   L.control.zoom({ position:'topleft' }).addTo(MAP);
 
