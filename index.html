@@ -1433,10 +1433,9 @@ label.btn{justify-content:center;text-align:center}
   </main>
 </div>
 
-<script>/* Boot guard (crash-loop breaker), language engine (Arabic/English/Urdu), number and date formatting per language, barcode scan of serials, screen wake-lock during forms, and the shared dictionary tail. */
+<script>
 var PV = {};
 
-/* Where a host page blocks storage, the window itself carries what was typed across a reload, so opening another project keeps the session and its records. */
 PV.TABX = null;
 (function(){
   var mem = true; if (typeof window === 'undefined') return; try { window.localStorage.getItem('drb.t'); if (!window.drbMem) mem = false; } catch (e){ PV.TABX_ERR = e; }
@@ -1577,7 +1576,7 @@ function i18nDomPass(root){
 }
 
 function locOf(){ return LANG === 'ar' ? 'ar-EG' : (LANG === 'ur' ? 'ur-PK' : 'en-GB'); }
-/* A bare day (2027-03-01, or a whole day in milliseconds) is that day everywhere; a moment is shown on the project's clock. */
+
 function fmtIn(v, o, m){ try { var day = (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)) || (typeof v === 'number' && v % 864e5 === 0), d = new Date(v); return d[m](locOf(), day && m === 'toLocaleDateString' ? Object.assign({}, o || {}, { timeZone:'UTC' }) : tzOpt(o)); } catch (e){ return String(v); } }
 function fmtDate(v, o){ return fmtIn(v, o, 'toLocaleDateString'); }
 function fmtTime(v, o){ return fmtIn(v, o || { hour:'2-digit', minute:'2-digit' }, 'toLocaleTimeString'); }
@@ -1761,10 +1760,10 @@ function setTheme(m){
   themeIcon();
   try{ if (typeof mapTheme === 'function') mapTheme(); }catch(e){}
 }
-/* The project this window works in: its place (time zone, currency, week, units) and its own vocabulary (point types, devices, survey questions, kit rules, checks, parties). The profile is read before anything else is built, so every list below starts from it. */
+
 PV.PID = 'main';
 PV.PRJ_GLOBAL = /^(drb\.pid|drb\.prj|drb\.prjs|drb\.auth|drb14\.(dev|theme|lang|skin|user|session|liteoff|boot|navpin|legacy|drv|sideoff|tour|nmute|wn|whats))/;
-PV.GEO = {   /* country: [time zone, currency, first day of the week, days off, units, phone code] (day 0 is Sunday) */
+PV.GEO = {
   SA:['Asia/Riyadh','SAR',0,[5,6],'m','966'], AE:['Asia/Dubai','AED',1,[6,0],'m','971'], EG:['Africa/Cairo','EGP',0,[5,6],'m','20'], KW:['Asia/Kuwait','KWD',0,[5,6],'m','965'], QA:['Asia/Qatar','QAR',0,[5,6],'m','974'], BH:['Asia/Bahrain','BHD',0,[5,6],'m','973'], OM:['Asia/Muscat','OMR',0,[5,6],'m','968'], JO:['Asia/Amman','JOD',0,[5,6],'m','962'], MA:['Africa/Casablanca','MAD',1,[6,0],'m','212'], TR:['Europe/Istanbul','TRY',1,[6,0],'m','90'],
   PK:['Asia/Karachi','PKR',1,[6,0],'m','92'], IN:['Asia/Kolkata','INR',1,[0],'m','91'], ID:['Asia/Jakarta','IDR',1,[6,0],'m','62'], MY:['Asia/Kuala_Lumpur','MYR',1,[6,0],'m','60'], SG:['Asia/Singapore','SGD',1,[6,0],'m','65'], JP:['Asia/Tokyo','JPY',1,[6,0],'m','81'], CN:['Asia/Shanghai','CNY',1,[6,0],'m','86'], KR:['Asia/Seoul','KRW',1,[6,0],'m','82'], AU:['Australia/Sydney','AUD',1,[6,0],'m','61'], NZ:['Pacific/Auckland','NZD',1,[6,0],'m','64'],
   GB:['Europe/London','GBP',1,[6,0],'m','44'], IE:['Europe/Dublin','EUR',1,[6,0],'m','353'], DE:['Europe/Berlin','EUR',1,[6,0],'m','49'], FR:['Europe/Paris','EUR',1,[6,0],'m','33'], ES:['Europe/Madrid','EUR',1,[6,0],'m','34'], IT:['Europe/Rome','EUR',1,[6,0],'m','39'], NL:['Europe/Amsterdam','EUR',1,[6,0],'m','31'], SE:['Europe/Stockholm','SEK',1,[6,0],'m','46'], PL:['Europe/Warsaw','PLN',1,[6,0],'m','48'],
@@ -1780,13 +1779,12 @@ PV.PRJ = PV.PRJ_MAIN;
   else if (raw) PV.PRJ = Object.assign({}, PV.PRJ_MAIN, raw, { classic:true, id:'main' });
 })();
 function prjGen(){ return !PV.PRJ.classic; }
-/* Records of a project live under it; accounts and the list of projects are shared. */
+
 function prjCol(n){ return PV.PID === 'main' || /^(users|presence|projects)$/.test(n) ? n : 'projects/' + PV.PID + '/' + n; }
 function prjKey(k){ return !PV.PID || PV.PID === 'main' || PV.PRJ_GLOBAL.test(k) ? k : k + '@' + PV.PID; }
 var LSP = { getItem:function(k){ return localStorage.getItem(prjKey(k)); }, setItem:function(k, v){ localStorage.setItem(prjKey(k), v); }, removeItem:function(k){ localStorage.removeItem(prjKey(k)); } };
 function prjGeo(){ var P = PV.PRJ, g = PV.GEO[P.geo] || PV.GEO.SA; return { tz:P.tz || g[0], cur:P.cur || g[1], first:P.first != null ? +P.first : g[2], off:Array.isArray(P.off) ? P.off : g[3], unit:P.unit || g[4], ph:g[5] }; }
 
-/* Clock of the project, whatever the clock of the phone: summer time included. */
 PV.TZ_MEMO = {};
 function tzOff(ts, tz){
   tz = tz || prjGeo().tz; ts = +ts || Date.now(); var k = tz + Math.floor(ts / 9e5), m = PV.TZ_MEMO[k]; if (m !== undefined) return m;
@@ -1797,7 +1795,7 @@ function tzOff(ts, tz){
   return (PV.TZ_MEMO[k] = v);
 }
 function tzOpt(o){ o = o || {}; return o.timeZone ? o : Object.assign({ timeZone:prjGeo().tz }, o); }
-/* 0 Sunday .. 6 Saturday, in the project's own day. */
+
 function prjDow(ts){ return new Date((+ts || Date.now()) + tzOff(ts)).getUTCDay(); }
 function dayOff(ts){ return prjGeo().off.indexOf(prjDow(ts)) > -1; }
 
@@ -1805,15 +1803,15 @@ function curName(c){ c = c || prjGeo().cur; if (c === 'SAR') return LANG === 'ar
 function geoName(c){ try { return new Intl.DisplayNames([LANG], { type:'region' }).of(c) || c; } catch (e){ return c; } }
 function tzName(z){ var s = String(z).split('/').pop().replace(/_/g, ' '); try { var p = new Intl.DateTimeFormat(LANG === 'ar' ? 'ar-EG' : LANG === 'ur' ? 'ur-PK' : 'en-GB', { timeZone:z, timeZoneName:'longGeneric' }).formatToParts(new Date()).filter(function(x){ return x.type === 'timeZoneName'; })[0]; return p ? p.value : s; } catch (e){ return s; } }
 function prjCloudOn(){ return !!(PV.FB_CFG && PV.FB_CFG.apiKey); }
-/* People are read inside their own organisation only; the access rules refuse a wider list. */
+
 function prjOrg(){ return String((STATE.meta || {}).org || ''); }
 function prjOrgQ(q){ return prjCloudOn() && !isBossHere() ? q.where('org', '==', prjOrg()) : q; }
-/* The owner is known by a claim the server signs, asked for once at sign-in. */
+
 function prjClaim(u){
   PV.BOSS_UID = ''; if (!prjCloudOn() || !u || typeof u.getIdTokenResult !== 'function') return Promise.resolve(false);
   return Promise.resolve().then(function(){ return u.getIdTokenResult(true); }).then(function(x){ var y = !!(x && x.claims && x.claims.project_admin === true); if (y) PV.BOSS_UID = u.uid; return y; }).catch(function(){ return false; });
 }
-/* What this device keeps belongs to one account. Another account signing in, or signing out, clears it first. */
+
 function prjWipeLocal(){
   if (!prjCloudOn()) return Promise.resolve(false);
   var L = [], base = 'darbeel-v14', dbs = [base], i, k;
@@ -1823,20 +1821,20 @@ function prjWipeLocal(){
   if (typeof indexedDB === 'undefined') return Promise.resolve(true);
   return Promise.all(dbs.filter(function(x, n, a){ return a.indexOf(x) === n; }).map(function(n){ return new Promise(function(res){ try { var q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = function(){ res(); }; setTimeout(res, 4000); } catch (e){ LS_ERR = e; res(); } }); })).then(function(){ return true; });
 }
-/* Access was taken away while the app was open: the copy on this device goes, and with a stopped account the session too. */
+
 function prjRevoked(out){
   if (!prjCloudOn() || PV.WIPING) return; PV.WIPING = true;
   if (out) try { FB.auth.signOut(); } catch (e){ LS_ERR = e; }
   var go = function(){ location.reload(); }; return prjWipeLocal().then(go, go);
 }
-/* true when the device was cleared for a new owner and the page is reloading. */
+
 function prjOwnDevice(uid){
   if (!prjCloudOn() || !uid) return Promise.resolve(false); var was = ''; try { was = localStorage.getItem('drb.owner') || ''; } catch (e){ LS_ERR = e; }
   var mark = function(){ try { localStorage.setItem('drb.owner', uid); } catch (e){ LS_ERR = e; } };
   if (was === uid) return Promise.resolve(false);
   PV.WIPING = true; return prjWipeLocal().then(function(){ mark(); location.reload(); return true; });
 }
-/* What a label says follows the project: its currency, its name, and plain words where the first project had words of its own. */
+
 PV.WORDS = {
   ar:[[/متابعة مشروع دربيل|مشروع دربيل/g, '\u0001'], [/(\s*[—·-]\s*)?(ل|ب)?موسم ٢٠٢[٥-٨](هـ)?/g, ''], [/الشاخص/g, 'الرقم'], [/شاخص/g, 'رقم'], [/المربعات/g, 'المناطق'], [/المربع/g, 'المنطقة'], [/المجمعات/g, 'المواقع'], [/المجمع/g, 'الموقع'], [/مجمعات/g, 'مواقع'], [/مجمع/g, 'موقع'], [/شركات الخدمة/g, 'الجهات'], [/شركة الخدمة/g, 'الجهة'], [/بعد الموسم/g, 'بعد المشروع'], [/الموسم/g, 'المشروع'], [/الممرات/g, 'النقاط'], [/(^|[^ء-ي])ممرات(?![ء-ي])/g, '$1نقاط'], [/بمولّد المجمع/g, 'بالمولّد'], [/الهيئة المنظمة|الهيئة/g, 'العميل']],
   en:[[/(follow-up of )?(the )?Darbeel project/gi, '\u0001'], [/(\s*[—·-]\s*)?\bseason 202[5-8]\b/gi, ''], [/\b([Cc])ompounds\b/g, function(m, c){ return c === 'C' ? 'Sites' : 'sites'; }], [/\b([Cc])ompound\b/g, function(m, c){ return c === 'C' ? 'Site' : 'site'; }], [/202[5-8]\s?season/g, 'project'], [/\bseason\b/g, 'project'], [/\bSeason\b/g, 'Project'], [/\bsignposts\b/g, 'numbers'], [/\bsignpost\b/g, 'number'], [/\bSignpost\b/g, 'Number'], [/\bcorridor and bridge\b/g, 'high'], [/\bcorridors\b/g, 'points'], [/\bcorridor\b/g, 'point'], [/\b[Tt]he [Aa]uthority\b|\bAuthority\b/g, 'Client'], [/\bauthority\b/g, 'client']], ur:[[/شاخص/g, 'نمبر'], [/اتھارٹی/g, 'کلائنٹ']]
@@ -1851,7 +1849,6 @@ function prjSay(s){
 prjTouch();
 function unitLen(){ return prjGeo().unit === 'ft' ? 'قدم' : 'متر'; }
 
-/* Vocabulary of a project made from a template. */
 function prjL(o){ return o && typeof o === 'object' ? (o[LANG] || o.en || o.ar || '') : String(o == null ? '' : o); }
 function prjTypes(){ var o = {}, T = PV.PRJ.types || {}; Object.keys(T).forEach(function(k){ var v = T[k]; o[k] = { l:v.l || k, i:v.i || '\u25CF', c:v.c || '#8A94A6' }; if (v.s) o[k].s = v.s; }); return o; }
 function prjZones(){ return (PV.PRJ.zones || []).slice(); }
@@ -1862,27 +1859,26 @@ function prjQ(k){ return (PV.PRJ.qs || []).filter(function(q){ return q.k === k;
 function qUnit(q){ var u = q.u || ''; return u === 'len' ? (prjGeo().unit === 'ft' ? 'قدم' : 'متر') : u === 'area' ? (prjGeo().unit === 'ft' ? 'قدم مربع' : 'متر مربع') : u === 'temp' ? (prjGeo().unit === 'ft' ? 'فهرنهايت' : 'مئوية') : u; }
 function qShow(q, v){ if (v === '' || v == null) return ''; if (q.kind === 'num') return nm(v) + (q.u ? ' ' + t(qUnit(q)) : ''); if (Array.isArray(v)) return v.map(function(x){ return t(x); }).join('، '); return t(String(v)); }
 function qHit(r, a){ var v = a[r.q], w = r.v; if (v === '' || v == null) return false; switch (r.op){ case '>': return cfgN(v) > cfgN(w); case '<': return cfgN(v) < cfgN(w); case '!=': return Array.isArray(v) ? v.indexOf(w) < 0 : String(v) !== String(w); default: return Array.isArray(v) ? v.indexOf(w) > -1 : String(v) === String(w); } }
-/* The kit of a point: what its type always takes, then what its answers add, multiply or take away. */
+
 function prjKit(s, rec){
   var P = PV.PRJ, a = (rec && rec.q) || {}, K = Object.assign({}, (P.kits || {})[s && s.type] || {});
   (P.rules || []).forEach(function(r){ if (r.off || (r.ty && s && r.ty !== s.type) || !r.code) return; if (r.per){ var n = cfgN(a[r.per]); if (n > 0) K[r.code] = Math.ceil(n / (cfgN(r.each) || 1)) * (cfgN(r.n) || 1); return; } if (!qHit(r, a)) return; if (r.act === 'del') delete K[r.code]; else if (r.act === 'set') K[r.code] = cfgN(r.n) || 1; else K[r.code] = (cfgN(K[r.code]) || 0) + (cfgN(r.n) || 1); });
   Object.keys(K).forEach(function(c){ if (!(cfgN(K[c]) > 0)) delete K[c]; }); return K;
 }
-/* Pages that only the first project's season needs. */
+
 PV.GEN_OFF = { tfwdraw:1, expo:1, co:1, conote:1, mcos:1, mtaf:1, mtafr:1, mhrm:1, mpts:1, mcam:1, mcamap:1, mtafcat:1, mcamps:1, added:1, dis:1, disp:1, disp2:1, integ:1 };
-/* Who opens the settings of a project and its evaluation. */
+
 PV.EV_SEE = { prj:['admin', 'engineer'], eval:['admin', 'engineer', 'exec', 'viewer', 'supervisor'], evdev:['admin', 'engineer', 'exec', 'viewer', 'supervisor'], evpar:['admin', 'engineer', 'exec'], evnext:['admin', 'engineer', 'exec'] };
-/* The first project keeps its own register, types and field rules; the others are built from these screens. */
+
 PV.PRJ_ONLY = { prjpt:1, prjt:1, prjk:1, prjz:1 };
 
-/* Two jobs belong to the first project alone, so the others list neither of them. */
 function usrOut(u){ return !!(prjGen() && u && /^(dispatch|c_mcam)$/.test(u.role)); }
-/* Earned value of a project whose budget covers devices as well as work: each row of the plan weighs its days, planned to today and really done. */
+
 function prjEv(bac){
   var td = Date.now(), W = 0, P = 0, D = 0; wbsRows().forEach(function(r){ if (!r.s || !r.e || wbsChildren(r.id).length) return; var s = Date.parse(r.s), e = Date.parse(r.e) + 864e5, w = Math.max(1, +r.dur || Math.round((e - s) / 864e5)); if (!(e > s)) return; W += w; P += w * Math.max(0, Math.min(1, (td - s) / (e - s))); D += w * (Math.min(100, +wbsPct(r) || 0) / 100); });
   return W ? { pv:Math.round(bac * P / W), ev:Math.round(bac * D / W) } : null;
 }
-/* Names a project was given in Arabic, read in the other languages where the dictionary knows them. */
+
 function prjTerms(){
   var d = D[LANG] || {}, k = LANG + PV.PID + (PV.PRJ._at || 0) + (STATE.sites || []).length + '|' + Object.keys(STATE.users || {}).length; if (PV.TERM_K === k && PV.TERM_D === d && Date.now() - PV.TERM_T < 30000) return PV.TERM; PV.TERM_K = k; PV.TERM_D = d; PV.TERM_T = Date.now(); var S = {}, P = PV.PRJ, add = function(x){ x = String(x || '').trim(); if (x.length > 3 && d[x] != null && !S[x]) S[x] = 1; };
   if (prjGen()){ Object.keys(P.types || {}).forEach(function(x){ add(x); add(P.types[x].l); }); (P.items || []).forEach(function(i){ add(i.n); }); (P.zones || []).forEach(add); (P.parties || []).forEach(function(p){ add(p.v); add(p.n); }); (P.qs || []).forEach(function(q){ add(q.l); (q.o || []).forEach(add); }); add(P.name); add(P.client); }
@@ -1890,8 +1886,8 @@ function prjTerms(){
   var L = Object.keys(S).sort(function(a, b){ return b.length - a.length; }); PV.TERM = L.length ? new RegExp('(^|[^\\u0621-\\u064A\\u064B-\\u0652])(' + L.map(function(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![\\u0621-\\u064A\\u064B-\\u0652])', 'g') : null; return PV.TERM;
 }
 function termSay(s){ var R = prjTerms(), d = D[LANG] || {}, o; if (!R) return s; R.lastIndex = 0; o = s.replace(R, function(m, a, b){ return a + d[b]; }); if (o === s) return s; if (LANG === 'en' && !/[\u0621-\u064A]/.test(o)) o = o.replace(/\u060C/g, ',').replace(/[\u0660-\u0669]/g, function(c){ return String(c.charCodeAt(0) - 0x660); }); return o; }
-/* Ready starts for a new project. Each one is only a first filling of the project's own settings: everything here can be changed from the project's screens afterwards. */
-PV.TPLQ = {   /* questions most sites need, whatever is installed */
+
+PV.TPLQ = {
   sig:{ k:'sig', l:'قوة إشارة الشبكة', kind:'num', u:'dBm', req:1 }, pow:{ k:'pow', l:'مصدر الكهرباء', kind:'pick', o:['شبكة', 'بطارية', 'طاقة شمسية', 'لا يوجد'], req:1 }, acc:{ k:'acc', l:'الوصول إلى الموقع', kind:'pick', o:['سهل', 'يحتاج تصريح', 'يحتاج معدات رفع'], req:1 },
   isig:{ k:'isig', l:'قوة الإشارة بعد التركيب', kind:'num', u:'dBm', req:1, st:'ins' }, iread:{ k:'iread', l:'القراءة الأولى وصلت المنصة', kind:'pick', o:['نعم', 'لا'], req:1, st:'ins' }
 };
@@ -1936,18 +1932,18 @@ PV.TPL = {
 PV.TPL_WHY = [ { k:'closed', n:'الموقع مغلق وقت الزيارة', who:'مالك الموقع', photo:true, sup:[{ p:'مالك الموقع', s:'تحديد موعد وفتح الموقع' }] }, { k:'denied', n:'مُنع الدخول', who:'مالك الموقع', photo:true, sup:[{ p:'مالك الموقع', s:'إذن دخول باسم الفريق' }] }, { k:'permit', n:'يحتاج تصريح دخول', who:'العميل', sup:[{ p:'العميل', s:'تصريح أو خطاب رسمي' }] }, { k:'missing', n:'الموقع غير موجود أو غير مطابق للسجل', who:'العميل' }, { k:'other', n:'تحت الإنشاء أو تابع لجهة أخرى', who:'العميل' } ];
 PV.TPL_CC = [ { k:'mount', n:'لا يوجد سطح تثبيت مناسب', who:'المقاول' }, { k:'power', n:'لا يوجد مصدر كهرباء قريب', who:'العميل' }, { k:'signal', n:'إشارة الشبكة ضعيفة', who:'مزود الاتصال' }, { k:'entry', n:'الوصول إلى مكان التركيب صعب', who:'العميل' }, { k:'block', n:'عائق إنشائي في المكان', who:'العميل' }, { k:'height', n:'ارتفاع يحتاج معدات رفع', who:'المقاول' }, { k:'legacy', n:'جهاز قائم لجهة أخرى', who:'العميل' } ];
 PV.TPL_PARTIES = [ { k:'owner', n:'العميل' }, { k:'contractor', n:'المقاول' }, { k:'consultant', n:'الاستشاري' }, { k:'net', n:'مزود الاتصال' } ];
-/* What the project is judged on at the end; a figure with no data behind it is left out of the evaluation. */
+
 PV.TPL_CRIT = [ { k:'time', n:'الانحراف عن موعد التسليم', op:'<=', v:0, u:'يوم' }, { k:'scope', n:'ما سُلّم من نطاق الخطة', op:'>=', v:98, u:'%' }, { k:'first', n:'التركيبات المعتمدة من أول مرة', op:'>=', v:90, u:'%' }, { k:'cost', n:'المصروف من الميزانية', op:'<=', v:100, u:'%' }, { k:'fault', n:'نقاط بلا أعطال بعد التسليم', op:'>=', v:95, u:'%' }, { k:'mttr', n:'متوسط زمن الإصلاح', op:'<=', v:3, u:'يوم' } ];
 function tplBuild(id){
   var T = PV.TPL[id] || PV.TPL.blank, c = function(v){ return JSON.parse(JSON.stringify(v)); };
   return { tpl:id, ic:T.i, clr:T.c, indoor:T.indoor ? 1 : 0, zones:c(T.zones), types:c(T.types), items:c(T.items), kits:c(T.kits), rules:c(T.rules), supply:c(T.supply), why:c(PV.TPL_WHY), cc:c(PV.TPL_CC), parties:c(PV.TPL_PARTIES), crit:c(PV.TPL_CRIT),
     qs:T.qs.map(function(q){ if (typeof q !== 'string') return c(q); var a = q.split('@'), o = c(PV.TPLQ[a[0]]); if (a[1]) o.ty = [a[1]]; return o; }) };
 }
-/* The first records of a new project: its plan over five stages, its points, its budget and targets. Used by the new-project form and by the ready examples alike. */
+
 PV.STAGES = [['plan', 'التخطيط'], ['survey', 'المسح الميداني'], ['exec', 'التنفيذ'], ['hand', 'التسليم'], ['eval', 'التقييم']];
 function isoAdd(d, n){ return new Date(Date.parse(d + 'T00:00:00Z') + Math.round(n) * 864e5).toISOString().slice(0, 10); }
 function isoGap(a, b){ return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5); }
-/* Plan rows by share of the whole period; an "auto" row is measured from the records, not typed. */
+
 function prjPlan(P){
   var D = Math.max(10, isoGap(P.start, P.end)), R = [], L = P.lang || 'ar', off = (PV.GEO[P.geo] || PV.GEO.SA)[3]; off = Array.isArray(P.off) ? P.off : off;
   var wd = function(a, b){ var n = 0; for (var d = a; d <= b; d = isoAdd(d, 1)) if (off.indexOf(new Date(d + 'T00:00:00Z').getUTCDay()) < 0) n++; return n; };
@@ -1961,7 +1957,7 @@ function prjPlan(P){
   return R;
 }
 function prjCode(P){ return String(P.code || 'PRJ').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) || 'PRJ'; }
-/* Points become the project's register: one compact row each. */
+
 function prjReg(P, L, at, by){
   var z = [], ty = [], w = [t('تركيب جديد')], ix = function(a, v){ var i = a.indexOf(v); return i < 0 ? a.push(v) - 1 : i; };
   return { ver:'r' + at.toString(36), at:at, by:by || '', z:z, t:ty, w:w, co:[], dm:[], g:[], p:L.map(function(x){ return [x.id, x.name, ix(z, x.zone), ix(ty, x.type), 0, +(+x.lat || 0).toFixed(6), +(+x.lng || 0).toFixed(6), x.sq || '', x.sign || '', '', x.region || '', 'لم يبدأ', x.inout || '']; }) };
@@ -1978,18 +1974,18 @@ function prjDocs(P, sites, by, at){
   return S;
 }
 function prjRegDoc(R){ return { json:JSON.stringify(R), ver:R.ver, at:R.at, by:R.by }; }
-/* A planned row that is measured: visits, approved kits, installs, accepted installs, handovers. */
+
 function prjAuto(r){
   if (!r.auto || r.manual) return null; var n = 0, d = 0; (STATE.sites || []).forEach(function(s){ if (r.zone && s.zone !== r.zone) return; n++; var v = STATE.recs[s.id], i = STATE.inss[s.id] || {};
     if (r.auto === 'sv' ? svDone(v) : r.auto === 'kit' ? svReview(v) === 'approved' && (i.solution || {}).status === 'معتمد' : r.auto === 'ins' ? insDone(s.id) : r.auto === 'qa' ? insDone(s.id) && i.approved : handDone(s.id)) d++; });
   return n ? Math.floor(d / n * 100) : 0;
 }
-/* The stage a project is really in, from its records. */
+
 function prjStage(S, P){ P = P || PV.PRJ; if (P.closed) return 'done'; if (!S || !S.n) return 'plan'; if (S.hand >= S.n * .98) return 'eval'; if (S.ok >= S.n * .9) return 'hand'; if (S.ins) return 'exec'; return S.sv ? 'survey' : 'plan'; }
-/* What a target asks for, in words: a mirrored sign reads the wrong way round in Arabic. */
+
 function critOp(op){ return t(op === '>=' ? 'لا يقل عن' : 'لا يزيد على'); }
 function prjSum(){ var s = { n:0, sv:0, sa:0, ins:0, ok:0, hand:0, at:Date.now() }; (STATE.sites || []).forEach(function(x){ var i = STATE.inss[x.id] || {}; s.n++; if (svDone(STATE.recs[x.id])){ s.sv++; if (STATE.recs[x.id].review === 'approved') s.sa++; } if (insDone(x.id)){ s.ins++; if (i.approved) s.ok++; if (i.hand) s.hand++; } }); return s; }
-/* Project constants, display helpers (HTML escaping, pills, cards, tables), isolation of Latin tokens inside Arabic text, and the per-page search box. */
+
 var DATA = {
   items:[
     ['cor','cam_pe','كاميرا ممر 9166',16,1800, 4,0],
@@ -2297,7 +2293,7 @@ function pgFind(q){
   var n = document.getElementById('pgQN');
   if (n) n.textContent = key ? (nm(hit) + ' ' + t('من') + ' ' + nm(seen)) : '';
 }
-/* Single source of configurable values (CFG): rates, weights keyed by zone and type, numeric constants edited from Settings and synced to every device. */
+
 PV.CFG_PULLED = false;
 var CFG = {
 
@@ -2440,9 +2436,9 @@ function itPrep(id){ return cfgGet('itPrep', id); }
 function itAsm(id){ return cfgGet('itAsm', id); }
 
 function crewVal(k, f){ return cfgGet('crew' + f, k); }
-/* Local-first storage engine: IndexedDB/localStorage persistence, resilience when the local store fails, and the save banner when data is at risk. */
-PV.FB_CFG = { apiKey:'', authDomain:'', projectId:'', storageBucket:'', messagingSenderId:'', appId:'' };   /* empty = the local database of 04b-local-db.js */
-PV.NET_ALLOW = [];   /* hosts this copy may talk to; empty = none. Map tiles are images and follow the page policy */
+
+PV.FB_CFG = { apiKey:'', authDomain:'', projectId:'', storageBucket:'', messagingSenderId:'', appId:'' };
+PV.NET_ALLOW = [];
 (function(){
   if (typeof window === 'undefined' || typeof window.fetch !== 'function' || window.fetch.gated) return;
   var raw = window.fetch, own = function(u){ try { var x = new URL(String((u && u.url) || u), location.href); return !/^https?:$/.test(x.protocol) || x.origin === location.origin || PV.NET_ALLOW.indexOf(x.host) > -1; } catch (e){ return true; } };
@@ -2587,7 +2583,7 @@ function idbGet(k){
 }
 
 function idbSet(k, v){
-  if (typeof PV === 'object' && (PV.VIEW_AS || PV.WIPING)) return Promise.resolve();   /* nothing is written back while the device is being cleared */
+  if (typeof PV === 'object' && (PV.VIEW_AS || PV.WIPING)) return Promise.resolve();
   return idbOpen().then(function(db){
     return new Promise(function(res, rej){
       var tx = db.transaction(PV.IDB_STORE, 'readwrite');
@@ -2632,7 +2628,7 @@ var STATE = {
 };
 
 var QUEUE_CAP = 2000; PV._saveT = 0;
-/* Local backend: the same auth and document-store calls the app makes, served from this browser (IndexedDB) instead of a cloud project. Swap it for a real project by filling PV.FB_CFG. */
+
 PV.LOCAL_DB = { name:'darbeel-db', store:'cols', seedVer:3 };
 var LDB = (function(){
   var cols = {}, users = {}, subs = [], idb = null, dirty = {}, timer = null, opened = null;
@@ -2788,7 +2784,7 @@ var LDB = (function(){
   return { api:api, open:open, cols:cols, users:users, hash:hash, flush:save,
     reset:function(){ Object.keys(cols).forEach(function(k){ delete cols[k]; }); Object.keys(users).forEach(function(k){ delete users[k]; }); seedAll(); col('settings').demo = { seedVer:PV.LOCAL_DB.seedVer, at:Date.now() }; Object.keys(cols).forEach(function(k){ touch(k); notify(k); }); touch('@users'); save(); } };
 })();
-/* The invented project a new copy opens with: every person, company, visit, price and date below is made up, and dates follow the day the copy is first opened. */
+
 PV.DEMO_PASS = 'Darbeel@2027';
 PV.DEMO_USERS = [
   ['admin','مدير النظام','admin','j_admin','',''],
@@ -3001,7 +2997,6 @@ function demoSeed(D){
   var step = function(kind, site, by, t0, pts, det){ steps.push({ id:'s' + steps.length, at:t0, kind:kind, site:site, by:by, detail:det || '', pts:pts || 0 }); };
   var photo = function(site, kind, file, by, t0){ var q = phSeq[site] = (phSeq[site] || 0) + 1, id = site + '-' + q; nPh++; put('photos', id, { del:null, site:site, kind:kind, seq:q, name:id + '.jpg', at:t0, by:by, status:'done', data:'layers/demo/' + file + '.jpg' }); };
 
-  /* visits: every zone advances together, newest work last */
   var days = []; for (var n = -84; n <= 0; n++) if (work(n)) days.push(n);
   var pool = STATE.sites.slice().filter(function(x){ return x.type !== 'كاميرا'; }), cams = STATE.sites.filter(function(x){ return x.type === 'كاميرا'; });
   var rank = {}; pool.concat(cams).forEach(function(x, i){ rank[x.id] = (+String(x.sq).replace(/\D/g, '') || i / 60) + rnd() * 9; });
@@ -3031,7 +3026,6 @@ function demoSeed(D){
   put('settings', 'perms', { m:{ purchases:{ buyer:{ r:true, w:true }, acct:{ r:true }, exec:{ r:true } } }, v:1, at:now, by:ENG });
   put('settings', 'tafappr', { m:taf, at:now }); put('settings', 'camappr', { m:cap, at:now });
 
-  /* installs, handover, maintenance */
   var ready = sv.filter(function(a){ var v = a[1]; return v.review === 'approved' && /^مناسب/.test(v.fit) && a[2] < -6 && (a[0].type !== 'ممر' || (taf[a[0].id] || {}).d === 'ok') && (a[0].type !== 'كاميرا' || (cap[a[0].id] || {}).d === 'ok'); }).slice(0, 352);
   var iDays = days.filter(function(d){ return d >= -33; }), KIT = { camp:{ cam:1, rtr2:1, rdr4c:1, ant9c:2, box:1 }, cor:{ cam_pe:1, rtr:1, rdr8:1, ant12:4, boxm:1 } }, PT = { camp:36, cor:141 }, used = {}, hands = [], inst = [];
   ready.forEach(function(a, i){
@@ -3050,16 +3044,14 @@ function demoSeed(D){
   [['القارئ لا يُرسل', 'إعادة تثبيت الكابل واختبار الإشارة'], ['انقطاع التيار', 'استبدال القاطع الكهربائي'], ['الكاميرا خارج الزاوية', 'ضبط الزاوية والتثبيت'], ['الراوتر يفصل', 'تحديث الإعدادات وشد الأطراف']].forEach(function(m, i){
     var a = inst[i * 11 + 3]; if (!a) return; var t0 = at(-1 - i); put('maints', a[0].id, { id:a[0].id, list:[{ at:t0, by:'فني التركيب ' + '١٢٣٤'[i], fault:m[0], act:m[1], parts:i === 1 ? { mcb:1 } : {}, note:'', photos:[] }] }, null, t0); step('maint', a[0].id, 'فني التركيب ' + '١٢٣٤'[i], t0, 0, m[0]); });
 
-  /* what is asked for today, tomorrow and the coming days */
   var left = pool.slice(1058, 1058 + 96);
   left.forEach(function(x, i){ var d = i < 34 ? 0 : i < 64 ? 1 : 2 + (i % 4), by = (TECH[x.zone] || TECH['البساتين'])[i % (TECH[x.zone] || TECH['البساتين']).length]; put('tasks', 'TK-visit-' + x.id, { id:'TK-visit-' + x.id, no:'SR-' + ('000' + (++nSr)).slice(-4), site:x.id, kind:'visit', to:by, assignedTo:by, team:'', status:'مطلوب', when:iso(d), by:x.zone === 'التلال' ? 'مشرف الميدان ٢' : 'مشرف الميدان ١', at:at(-1), deleted:false }); });
   sv.filter(function(a){ return a[1].review === 'approved' && /^مناسب/.test(a[1].fit) && !cols.inss[a[0].id] && (a[0].type !== 'ممر' || (taf[a[0].id] || {}).d === 'ok') && a[0].type !== 'كاميرا'; }).slice(0, 44).forEach(function(a, i){ var x = a[0], L = INS[x.zone] || INS['البساتين'], by = L[i % L.length]; put('inss', x.id, { id:x.id, solution:sol(x, a[1].reviewAt, 'معتمد', ENG) }, ENG, now - 1000); put('tasks', 'TK-install-' + x.id, { id:'TK-install-' + x.id, no:'IR-' + ('000' + (++nIr)).slice(-4), site:x.id, kind:'install', to:by, assignedTo:by, team:'', status:'مطلوب', when:iso(i < 14 ? 0 : i < 28 ? 1 : 2 + (i % 5)), by:ENG, at:at(-1), deleted:false }); });
-  /* kits: most approved visits already have theirs, a few wait for a decision */
+
   sv.filter(function(a){ return a[1].review === 'approved' && /^مناسب/.test(a[1].fit) && !cols.inss[a[0].id] && (a[0].type !== 'ممر' || (taf[a[0].id] || {}).d === 'ok') && a[0].type !== 'كاميرا'; }).forEach(function(a, i){ if (i % 9 === 4) return; var pend = i % 23 === 7;
     put('inss', a[0].id, { id:a[0].id, solution:sol(a[0], a[1].reviewAt, pend ? 'مقترح' : 'معتمد', pend ? 'مشرف الميدان ١' : ENG) }, pend ? 'مشرف الميدان ١' : ENG, now - 1000); });
   function sol(x, t0, st, by){ return { items:arr2(KIT[x.type === 'مجمع' ? 'camp' : 'cor']), status:st, by:by, at:t0 || now - 3 * DAY, apprBy:st === 'معتمد' ? ENG : '', apprAt:st === 'معتمد' ? t0 || now - 3 * DAY : 0 }; }
 
-  /* plan: planning, supply, sites, installation, tests, handover, removal */
   var A = { B:120 }; A.C = A.B - 97; A.D = A.B - 45; A.E = A.B - 31; A.F = A.B - 30; A.G = A.D - 109; A.H = A.G - 30; A.I = A.G - 61; A.J = A.I - 15; A.K = A.J - 30;
   var V = {}, kids = {}; PV.DEMO_PLAN.forEach(function(r){ var p = r[0].split('.').slice(0, -1).join('.'); (kids[p] = kids[p] || []).push(r[0]); });
   PV.DEMO_PLAN.slice().reverse().forEach(function(r){
@@ -3085,13 +3077,11 @@ function demoSeed(D){
     ['مراجعة المخاطر الشهرية', 'التخطيط والحوكمة', 'PM-01', 'مكتب إدارة المشروع', 'قيد الانتظار', -2, 1, 'المقاول', '1.3.3', '']
   ].map(function(r, i){ return { id:i + 1, n:r[0], track:r[1], code:r[2], d:'', who:r[3], st:r[4], seen:iso(r[5]), due:iso(r[6]), src:r[7], upd:r[9], wbs:r[8], chal:'', req:'', plan:'', doneAt:r[4] === 'مكتمل' ? at(r[6]) : 0, at:at(r[5]), log:[{ at:at(r[5]), by:ENG, note:'أُنشئت' }].concat(r[9] ? [{ at:at(Math.min(-1, r[6])), by:ENG, st:r[4], note:r[9] }] : []) }; }) });
 
-  /* targets, prices of work, budget */
   put('settings', 'points', { tgtSurvey:16, tgtInsCamp:9, tgtInsCor:3, tgtPrepCamp:12, tgtPrepCor:4, tgtAsmCamp:12, tgtAsmCor:4, tgtDis:40, insCamp:36, insCor:141, disOk:6, disBad:3, stgCfg:20, stgVal:20, stgIns:60, ph:1.5, otRate:25, warranty:12, days:26, hours:10, daysWeek:6, phase:7, budCap:6200000, budApp:25000, reservePct:10, budgetAlert:80,
     dueSurvey:now + 33 * DAY, dueInstall:now + A.D * DAY, w:{ 'مجمعات':1, 'مجمعات ترددية':1.5, 'ممرات':2, 'محطات قطار':2, 'منشأة المدرجات':3, 'مبنى السرو':2, 'كاميرات المتابعة':1, 'أبواب المسرح الكبير':2, 'مراكز التوجيه':1 }, avgRooms:{ 'البساتين':12 }, crewRate:{ ins_camp:2, ins_cor:1, srv_camp:20, srv_cor:10 }, at:at(-70), by:ENG });
   var base = { ver:1, at:at(-78), by:PM, scope:STATE.sites.length, months:7, budget:6200000, bac:5480000, ph:1.5, byKey:{}, targets:{ survey:16, ins:12, prep:16, asm:16, dis:40 } }; STATE.sites.forEach(function(x){ var k = x.zone + '|' + x.type; base.byKey[k] = (base.byKey[k] || 0) + 1; }); put('baseline', 'v1', base);
   put('settings', 'reqSeq', { SR:nSr, IR:nIr, UR:0, CR:4, AR:3, MR:4, DR:3 }); put('settings', 'handSeq', { n:nHo });
 
-  /* store, purchases, shipments, vehicles */
   var IT = { cam:1300, rtr2:1300, rdr4c:1300, ant9c:2600, box:1300, ths:1300, c15:1300, c10:1300, cam_pe:260, rtr:260, rdr8:260, ant12:1040, boxm:260, mcb:400, sol:90, bat:90, mppt:90 }, mv = 0;
   Object.keys(IT).forEach(function(k, i){ [[.45, -44], [.3, -18]].forEach(function(b){ var t0 = at(b[1] - (i % 4)); put('inventory', 'mv' + (++mv), { id:'mv' + mv, at:dayKey(t0), ts:t0, kind:'توريد', item:k, qty:Math.round(IT[k] * b[0]), by:ST, site:'', note:'', user:ST, deleted:false }, ST, t0); }); });
   var held = {}; ['فني التركيب ١', 'فني التركيب ٢', 'فني التركيب ٣', 'فني التركيب ٤'].forEach(function(w){ Object.keys(used).forEach(function(k){ var q = Math.ceil(used[k] / 4 * 1.15); held[k] = q; var t0 = at(-30); put('inventory', 'mv' + (++mv), { id:'mv' + mv, at:dayKey(t0), ts:t0, kind:'صرف', item:k, qty:q, by:w, site:'', note:'', user:ST, deleted:false }, ST, t0); }); });
@@ -3101,7 +3091,6 @@ function demoSeed(D){
   [['أ ب ج ١٠١', 'pickup', 'بيك أب غمارتين', 'المستودع'], ['أ ب ج ١٠٢', 'pickup', 'بيك أب غمارتين', 'فني التركيب ١'], ['أ ب ج ١٠٣', 'van', 'فان ٧ ركاب', 'مشرف الميدان ١'], ['أ ب ج ١٠٤', 'sedan', 'سيدان', 'فني المسح ١'], ['أ ب ج ١٠٥', 'truck', 'شاحنة ٤ أطنان', 'سائق الفريق']].forEach(function(c, i){ var id = 'vh' + (i + 1), to = i ? c[3] : ''; put('vehicles', id, { id:id, plate:c[0], kind:c[1], model:c[2], year:String(2021 + i), lic:'', licExp:iso(i === 3 ? 12 : 90 + i * 40), insExp:iso(i === 1 ? 20 : 120 + i * 30), own:i % 2 ? 'إيجار' : 'ملك', cost:i % 2 ? 3200 : 1400, start:iso(-80), st:to ? 'مُسندة' : 'متاحة', note:'', at:at(-80), by:'مسؤول المشتريات' }); if (to) put('vehAsn', 'va' + i, { id:'va' + i, veh:id, to:to, kind:i === 1 ? 'ins' : 'srv', at:at(-6), by:'مسؤول المشتريات', end:0 }); });
   [['prep', 'rdr4c', 60, 60], ['prep', 'rtr2', 60, 42], ['prep', 'cam', 60, 20], ['prep', 'rdr8', 12, 0], ['asm', 'box', 50, 50], ['asm', 'box', 40, 18], ['asm', 'boxm', 10, 0], ['issue', 'cam', 40, 40, 'فني التركيب ٣'], ['issue', 'ant9c', 80, 0, 'فني التركيب ٢'], ['issue', 'mcb', 20, 0, 'فني التركيب ٤']].forEach(function(w, i){ var id = 'wr' + (i + 1), px = { prep:'CR', asm:'AR', issue:'DR' }[w[0]]; put('workreqs', id, { id:id, no:px + '-000' + ({ prep:i + 1, asm:i - 3, issue:i - 6 }[w[0]]), kind:w[0], item:w[1], qty:w[2], qtyDone:w[3], to:w[4] || '', status:w[3] >= w[2] ? 'تم' : w[3] ? 'قيد التنفيذ' : 'مطلوب', by:ENG, at:at(-6 + (i % 5)) }); });
 
-  /* control registers */
   [['نطاق', 'أثر محدود', 'إضافة ١٢ نقطة ممر بطلب الهيئة', 96000, 4, 12, 'معتمد', -26], ['جدول', 'أثر محدود', 'تأخر فتح المربعات الشمالية أسبوعًا', 0, 7, 0, 'معتمد', -13], ['ميزانية', 'أثر جوهري', 'منظومة طاقة شمسية لنقاط بلا كهرباء', 148000, 0, 0, 'مقدَّم', -2]].forEach(function(c, i){ put('changes', 'CR-' + (i + 1), { kind:c[0], imp:c[1], why:c[2], dCost:c[3], dDays:c[4], dScope:c[5], st:c[6], by:ENG, at:at(c[7]) }); });
   [['ارتفاع غير مطابق', 'متوسط', 'الهوائي أقل من الارتفاع المعتمد', 'مغلق', -15], ['توثيق ناقص', 'طفيف', 'صورة الصندوق غير واضحة', 'مغلق', -9], ['توصيل كهربائي خاطئ', 'جوهري', 'القاطع أصغر من الحمل المطلوب', 'مفتوح', -2]].forEach(function(c, i){ var a = inst[i * 17 + 40]; put('ncr', 'NCR-' + (i + 1), { site:a ? a[0].id : '', cat:c[0], sev:c[1], why:c[2], st:c[3], by:'مهندس الكهرباء', at:at(c[4]), closeAt:c[3] === 'مغلق' ? at(c[4] + 4 - i) : 0, deleted:false }); });
   put('hse', 'INC-1', { kind:'وشيك — بلا إصابة', site:'', lost:0, why:'سقوط مفتاح من سلّم — ثُبّت حزام للأدوات', by:'مشرف الميدان ١', at:at(-24) }); put('hse', 'INC-2', { kind:'إسعاف أولي', site:'', lost:0, why:'جرح سطحي أثناء قص كابل — صُرفت قفازات', by:'مشرف الميدان ٢', at:at(-8) });
@@ -3121,7 +3110,6 @@ function demoSeed(D){
     stake:{ S1:{ n:'الهيئة المنظمة', r:'العميل', inf:5, int:5, cur:'داعم', want:'قائد', s:'تقرير أسبوعي واجتماع', o:'مدير المشروع', at:at(-70), by:PM }, S2:{ n:'إدارة التوجيه', r:'معتمد نقاط الممرات', inf:4, int:5, cur:'محايد', want:'داعم', s:'اعتماد من الخريطة', o:'المهندس', at:at(-70), by:PM }, S3:{ n:'المطور', r:'الكهرباء والهياكل', inf:4, int:3, cur:'محايد', want:'داعم', s:'اجتماع كل أسبوعين', o:'المهندس', at:at(-70), by:PM }, S4:{ n:'شركات الخدمة', r:'فتح المجمعات', inf:3, int:3, cur:'غير مدرك', want:'داعم', s:'رسائل قبل الزيارة', o:'المشرف', at:at(-70), by:PM } } }, ENG, now);
   put('settings', 'trials', { inCost:false, at:at(-5), by:ENG, rows:[{ id:'tr1', n:'تجربة حساسات البيئة — مجمعان', date:iso(-14), hours:72, note:'القراءات مستقرة', by:ENG, at:at(-14), gw:'Beta', gwN:1, sn:'SN-300', snN:4, where:'البساتين', out:'ناجحة', report:'', items:[{ n:'حساس حرارة ورطوبة', q:4, p:140 }, { n:'جيت واي', q:1, p:1400 }] }, { id:'tr2', n:'تجربة قراءة البطاقات في ممر ١٢ م', date:iso(-5), hours:24, note:'يلزم هوائي خامس', by:ENG, at:at(-5), gw:'', gwN:0, sn:'', snN:0, where:'التلال', out:'تحتاج إعادة', report:'', items:[{ n:'قارئ ٨ منافذ', q:1, p:5400 }, { n:'هوائي', q:4, p:400 }] }] });
 
-  /* people on site, chat, open requests */
   for (var k = -9; k <= 0; k++) if (work(k)) PV.DEMO_USERS.forEach(function(u, i){ if (!/^(tech|cins|supervisor|helper|driver)$/.test(u[2]) || (i + k) % 13 === 0) return; var a = at(k, 7 + (i % 5) / 6), o = k ? at(k, 16.5 + (i % 4) / 3) : 0, uid = 'u-' + u[0], id = attKey(uid, iso(k)), st = STATE.sites[(i * 37 + (k + 9) * 11) % 900]; put('att', id, Object.assign({ id:id, uid:uid, name:u[1], day:iso(k), role:u[2], in:{ at:a, lat:st.lat, lng:st.lng, acc:12, ok:true } }, o ? { out:{ at:o, lat:st.lat, lng:st.lng, acc:14, ok:true }, hours:Math.round((o - a) / 360000) / 10 } : {}), u[1], a); });
   var c0 = sv[sv.length - 30], c1 = inst[inst.length - 4], mid = 0;
   var say = function(x, from, to, role, text, t0){ put('msgs', 'm' + (++mid), { id:'m' + mid, site:x[0].id, to:to, from:from, role:role, text:text, kind:'msg', at:t0 }, from); };
@@ -3138,7 +3126,7 @@ function demoSeed(D){
   ev.sort(function(a, b){ return b.ts - a.ts; }).slice(0, 400).forEach(function(e){ put('events', e.id, e, e.by, e.ts); });
   steps.sort(function(a, b){ return b.at - a.at; }).slice(0, 200).forEach(function(s){ put('steps', s.id, s, s.by, s.at); });
 }
-/* Questions in the app's own dialog instead of the browser's: same call, same answer. The first call shows the dialog and reads as "no"; the answer replays the press that asked, and this time the call returns it. */
+
 (function(){
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   var last = null, ans = {}, open = null;
@@ -3183,7 +3171,6 @@ function demoSeed(D){
   window.alert = function(m){ toast(String(m)); };
 })();
 
-/* A print or preview window that opens inside the page when the browser gives no new one. */
 PV.WIN0 = typeof window !== 'undefined' ? window.open : null;
 function docView(){
   var old = document.getElementById('docView'); if (old) old.remove();
@@ -3206,7 +3193,6 @@ if (typeof window !== 'undefined') window.open = function(u, n, o){
   return docView();
 };
 
-/* Inside a host page that saves files itself, hand it the file; everywhere else the browser's own download stays as it is. */
 (function(){
   if (typeof window === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return;
   var host = null, blobs = {}, make = URL.createObjectURL.bind(URL);
@@ -3218,7 +3204,7 @@ if (typeof window !== 'undefined') window.open = function(u, n, o){
     e.preventDefault(); host.save({ filename:a.download || 'file', data:b }).catch(function(x){ if (x && x.code !== 'declined') toast(t('تعذّر التصدير')); });
   }, true);
 })();
-/* Two more invented projects beside the first: water meters that were handed over and are being evaluated, and cold rooms in the middle of installation, each in another country, currency and working week. */
+
 function demoProjects(D){
   var cols = D.cols, now = Date.now(), DAY = 864e5, S = 7717, rnd = function(){ S = (S * 1103515245 + 12345) & 0x7fffffff; return S / 0x7fffffff; }, pick = function(a){ return a[Math.floor(rnd() * a.length)]; }, int = function(a, b){ return a + Math.floor(rnd() * (b - a + 1)); }, today = dayKey(now);
   var ENG = 'مهندس المشروع', PM = 'مدير النظام', TE = ['فني المسح ١', 'فني المسح ٢', 'فني المسح ٣', 'فني المسح ٤'], IN = ['فني التركيب ١', 'فني التركيب ٢', 'فني التركيب ٣', 'فني التركيب ٤'];
@@ -3271,7 +3257,7 @@ function demoProjects(D){
     spend:[['معايرة أجهزة مرجعية', 'عمالة وخدمات', 2600, 'مورّد الخدمات']], changes:[['نطاق', 'إضافة بابي تحميل في صالة التوزيع', 900, 1, 2, 'مقدَّم', .5]] });
   cols.projects.main = Object.assign({ client:'الهيئة المنظمة', ic:'\u{1F3DF}\uFE0F', clr:'#0E7C66', start:isoAdd(today, -86), end:isoAdd(today, 120), sum:null, stage:'exec', at:now - 86 * DAY, by:PM }, PV.PRJ_MAIN, { _by:'u-admin', _at:now });
 }
-/* CORE: the write queue, deduplication, upload with backoff and poison isolation, pending-upload limit and pending-file export/import, pull scheduling and scale-out to 150 concurrent devices. */
+
 var FB_PLAN = 'blaze';
 var DEV_ID = (function(){
   try {
@@ -3286,10 +3272,9 @@ var DEV_ID = (function(){
 })();
 PV._uidSeq = 0;
 function uid36(){ return DEV_ID + '-' + Date.now().toString(36) + '-' + (++PV._uidSeq).toString(36); }
-/* A record in the changes, non-conformity, incident and certificate registers keeps its own document (rid) and number (no).
-   The lists are sorted newest first, so a place in a list is not a number: with it, approving one record overwrote another. */
+
 function recNew(pre, L, x){ var m = 0; L.forEach(function(y){ var k = /^[A-Z]+-(\d+)$/.exec(String(y.no || y.rid || '')); if (k) m = Math.max(m, +k[1]); }); x.no = pre + (m + 1); x.rid = pre + uid36(); return x; }
-/* What is still waiting to upload stays in the list when the list is read again. */
+
 function recPend(kind, L){ (STATE.queue || []).forEach(function(q){ if (q.kind !== kind) return; for (var i = L.length - 1; i >= 0; i--) if (L[i].rid === q.id) L.splice(i, 1); if (q.v) L.push(Object.assign({ rid:q.id, no:q.id }, q.v)); }); return L; }
 function recOf(d){ var v = d.data(); v.rid = d.id; if (!v.no) v.no = d.id; return v; }
 
@@ -3622,7 +3607,7 @@ var CORE = {
   },
 
   pending: function(){ return STATE.queue.length; },
-  /* What the person still has on this device: records and photos, never the app's own heartbeat. One count for every screen. */
+
   waiting: function(){ return (STATE.queue || []).filter(function(it){ return it && it.kind !== 'presence' && it.kind !== 'stats'; }).length + (typeof PHOTO_Q !== 'undefined' && PHOTO_Q ? PHOTO_Q.length : 0); }
 };
 
@@ -3743,7 +3728,6 @@ var FB = {
     });
   },
 
-  /* pack: lists inside lists become { _a:[...] }, because the cloud store refuses them. Projects are the only records that hold one. */
   clean: function(v, pack){
     if (v === undefined) return null;
     if (v === null || typeof v !== 'object') return (typeof v === 'number' && !isFinite(v)) ? null : v;
@@ -3752,7 +3736,7 @@ var FB = {
     Object.keys(v).forEach(function(k){ if (v[k] !== undefined) o[k] = FB.clean(v[k], pack); });
     return o;
   },
-  /* The way back of clean(): lists inside lists as the app knows them. */
+
   open: function(v){
     if (v === null || typeof v !== 'object') return v;
     if (Array.isArray(v)) return v.map(function(x){ return x && typeof x === 'object' && Array.isArray(x._a) && Object.keys(x).length === 1 ? FB.open(x._a) : FB.open(x); });
@@ -3773,7 +3757,7 @@ var FB = {
     var vv = Object.assign({}, v);
     var roOnly = STATE.meta && (STATE.meta.role === 'viewer' || STATE.meta.role === 'exec');
     if (!roOnly && CORE.TOMB && CORE.TOMB[kind] && vv.deleted !== true) vv.deleted = false;
-    if (prjCloudOn() && vv._by && !vv._own && PV.PID !== 'main' && !/^(users|presence|projects)$/.test(kind)) vv._own = vv._by;   /* who made it: written once, the rules read it */
+    if (prjCloudOn() && vv._by && !vv._own && PV.PID !== 'main' && !/^(users|presence|projects)$/.test(kind)) vv._own = vv._by;
     if (kind === 'recs' && vv.deleted !== true && vv.quick && typeof recIsQuick === 'function' && !recIsQuick(v)) vv.quick = 0;
 
     if (kind === 'sites' && vv.iot && typeof vv.iot === 'object'){ vv.iotJ = JSON.stringify(vv.iot); delete vv.iot; }
@@ -3920,7 +3904,7 @@ var FB = {
     if (opt && opt.since) (STATE.meta.pullAt || (STATE.meta.pullAt = {}))['feed:' + col] = Date.now();
     return q().get().then(function(sn){ capSeen(sn, capOfQuery(q), 'تغذية ' + col); apply(sn, true); }).catch(err || function(){});
   },
-  /* Custom roles are defined once for everyone; every other setting belongs to its project. */
+
   sref: function(n){ return (n === 'roles' && prjCloudOn() ? FB.db.collection('settings') : DB.col('settings')).doc(n); },
   sdoc: function(name, apply, err){
     FB.SDOCS[name] = { apply:apply, err:err }; (PV.FEED_AT = PV.FEED_AT || {}).settings = Date.now();
@@ -4318,7 +4302,7 @@ var FB = {
     });
   }
 };
-/* DB gate (the only path to Firestore), silent-failure capture, live listeners that mirror other devices' writes, sync counters and pull accounting. */
+
 function arCmp(a, b){ return (arCmp.c || (arCmp.c = new Intl.Collator('ar'))).compare(String(a == null ? '' : a), String(b == null ? '' : b)); }
 var EXP = {};
 var DB = {
@@ -4688,7 +4672,7 @@ function logEventQuiet(msg){
   SOFT_ERRS.unshift({ at:Date.now(), where:'مصالحة', msg:String(msg).slice(0, 120) });
   if (SOFT_ERRS.length > 50) SOFT_ERRS.length = 50;
 }
-/* Black box (crash forensics) and the embedded site registry SITES_RAW with its publish/cache cycle to the database. */
+
 var BOX = null, BOX_T = 0; PV.BOX_MAX = 100; PV.BOX_BYTES = 20000; PV.BOX_ERR = null;
 function boxRedact(s){
   return String(s == null ? '' : s)
@@ -4747,7 +4731,7 @@ function syncBadge(){
   var mb = document.getElementById('syncMN'); if (mb){ if (n){ mb.textContent = nm(n); mb.hidden = false; } else { mb.textContent = ''; mb.hidden = true; } }
   try { idbBannerUpdate(); } catch (e){ LS_ERR = e; }
   var bn = document.getElementById('idbBannerN'); if (bn) bn.textContent = n ? '(' + nm(n) + ' ' + t('بانتظار الرفع') + ')' : '';
-  var pn = document.querySelector('.hm-bar [data-pushnow]'); if (pn){ if (n > 1) pn.textContent = nm(n) + ' ' + t('بانتظار الرفع'); else pn.parentNode.removeChild(pn); }   /* the home line follows the same count */
+  var pn = document.querySelector('.hm-bar [data-pushnow]'); if (pn){ if (n > 1) pn.textContent = nm(n) + ' ' + t('بانتظار الرفع'); else pn.parentNode.removeChild(pn); }
   var on = STATE.meta.online;
 
   var ts = '\u2014';
@@ -4847,7 +4831,7 @@ function zoneOf(z, name){ if (prjGen()) return z || '';
   if (String(name).indexOf('ميزاف') >= 0) return 'ميزاف';
   return 'البساتين';
 }
-/* Al Sectors train: the nine stations and their 62 E-GATE points (registry points at the station reference, owner decision Q-023), the station card listing its gates and the per-gate verification editor. */
+
 function egSeed(){ return egSeed.v || (egSeed.v = {"rev": "2026-10-19", "drawing": "gate drawings; 32 pages", "stations": {"DRB-TRN-STN-0101": {"code": "HL1", "pages": [1], "n": 10}, "DRB-TRN-STN-0102": {"code": "HL2", "pages": [2, 3], "n": 10}, "DRB-TRN-STN-0103": {"code": "HL3", "pages": [4, 5, 6], "n": 10}, "DRB-TRN-STN-0104": {"code": "MD1", "pages": [7, 8], "n": 4}, "DRB-TRN-STN-0105": {"code": "MD2", "pages": [9, 10, 11], "n": 4}, "DRB-TRN-STN-0106": {"code": "MD3", "pages": [12, 13, 14, 15], "n": 4}, "DRB-TRN-STN-0107": {"code": "GR1", "pages": [16, 17, 18], "n": 8}, "DRB-TRN-STN-0108": {"code": "GR2", "pages": [19, 20, 21, 22], "n": 8}, "DRB-TRN-STN-0109": {"code": "GR3", "pages": [23, 24, 25, 26, 27, 28, 29], "n": 5}}}); }
 function egIsStation(x){ if (prjGen()) return false; return !!x && x.type === 'محطة' && !!egSeed().stations[x.id]; }
 function egIsGate(x){ if (prjGen()) return false; return !!x && x.type === 'بوابة' && /^DRB-TRN-EGT-/.test(String(x.id || '')); }
@@ -4900,7 +4884,7 @@ function egCard(x){
   return card('' + t('البوابات الإلكترونية') + ' \u2014 ' + nm(L.length) + ' \u00b7 ' + nm(done) + ' ' + t('مطابَقة على الرسمة'),
     head + rows + '<div class="actions">' + btn('\u2B07 ' + t('إكسل بوابات المحطة'), 'btn-secondary btn-sm', ' data-assistq="' + esc(xq) + '"') + '</div><p class="hint" style="margin:8px 0 0">' + esc(t('المصدر')) + ': ' + esc(egSeed().drawing) + ' \u00b7 ' + esc(t('مراجعة')) + ' ' + esc(egSeed().rev) + ' \u00b7 ' + esc(t('بوابة لم تكن في الجرد تُضاف كنقطةٍ غير مسجّلةٍ من الميدان')) + '</p>');
 }
-/* No silent cap on a read (V47.26). A read with a cap must say what happens when the cap is reached: it moves its */
+
 PV.CAP_SKEW = 5000;
 PV.CAP_FUTURE = 60000;
 PV.CAP_PAGES = 10;
@@ -4973,7 +4957,7 @@ function capPaged(q, cap, each, label, page){
     return capPaged(q.startAfter(d[d.length - 1]), cap, each, label, (page || 0) + 1);
   });
 }
-/* Site rows from the registry (siteRow/loadSites), zone-of-type rules, editing site data without a visit (override layer), bulk data corrections, twin points on one coordinate, permanent delete. */
+
 function siteZone(x){ if (prjGen()) return 'cor'; return (x && x.type === 'مجمع') ? 'camp' : 'cor'; }
 
 function siteRow(r, camp){
@@ -5191,7 +5175,7 @@ function hiddenSitesCard(){
               btn('\u21A9 ' + t('استعادة'),'btn-secondary btn-sm',' data-siterestore="' + esc(x.id) + '"')];
     })));
 }
-/* Point classification and map shapes per type, owner taxonomy (five zones, eleven types), path filters, authority camera details, dispatch layer, camp path and the filter bar. */
+
 var SHAPES = [['circle','دائرة'], ['square','مربّع'], ['diamond','معيّن'], ['triangle','مثلّث'],
               ['star','نجمة'], ['drop','قطرة']];
 
@@ -5737,7 +5721,7 @@ function filtered(){
   FILT_CACHE = filtOn() ? STATE.sites.filter(filtPass) : STATE.sites;
   return FILT_CACHE;
 }
-/* Full site details page (PAGE.site) and technician points computed from work. */
+
 var DETAIL_ID = '';
 
 PAGE.site = { m:'الميدان', t:'تفاصيل الموقع', l:'كل ما عن نقطةٍ واحدة: بيانُها وزيارتُها وتركيبُها وصورُها وسجلُّها — تُفتَح من الخريطة أو من القوائم.',
@@ -6046,7 +6030,7 @@ function dayCapOf(e){
   if (!tgt) tgt = stageTarget(e.stage);
   return tgt ? (tgt / days) : 0;
 }
-/* 'My work' screens, project diary, weight/target simulator and how dues are computed. */
+
 function fieldDayStart(){
 
   var who = typeof effRole === 'function' ? effRole(ROLE) : ROLE;
@@ -6558,7 +6542,7 @@ function moneyHowCard(S){
 PAGE.chat = { m:'الميدان', t:'المحادثات',
   l:'المهندس في المكتب والمنفِّذ في الموقع يتكلّمان هنا — على نقطةٍ بعينها أو مباشرةً، وكل سطرٍ يبقى.',
   body:function(){ var head = tabHead('chat'), cur = tabCur('chat'); return head + (cur === 'chathist' ? chHistHtml() : chPageHtml()); } };
-/* Management records, methodology matching and the single performance page with five levels. */
+
 PV.PMO = { at:0, v:null, err:'' };
 PV.PMO_LEVELS = ['غير مدرك', 'مقاوم', 'محايد', 'داعم', 'قائد'];
 PV.PMO_DOMAINS = ['الحوكمة', 'النطاق', 'الجدول', 'المالية', 'أصحاب المصلحة', 'الموارد', 'المخاطر'];
@@ -6963,7 +6947,7 @@ PAGE.perf = { m:'الفرق', t:'الفرق والأداء',
     return html;
   })();
   }};
-/* Teams and shares, crews and rates, the permissions module (UI + Firebase rules mirror) and role/team assignment to users. */
+
 PV.TEAM_ROLE = {
   lead:   { n:'قائد الفريق', i:'\u2605', def:35 },
   tech:   { n:'فني',         i:'\u25CF', def:25 },
@@ -7420,7 +7404,7 @@ PAGE.users = { m:'الإعدادات', t:'المستخدمون والأدوار'
   }};
 
 ;
-/* Three map layers (what each shows and assigns), dismantle and maintenance forms, the brief line on visit documents, and editing a survey without redoing it (svq*). */
+
 var LAYERS = {
   survey: {
     n:'المسح', i:'\u{1F50D}', kind:'visit', c:'#4FA3FF',
@@ -7811,7 +7795,7 @@ function rbPopRows(pop){
 }
 
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('toggle', function(e){ var d = e.target; if (d && d.getAttribute && d.getAttribute('data-rbopen')) rbState().open = d.open; }, true);
-/* (V38.60) Field chat between the office and the installers: a message is a small append-only document */
+
 function chMsgs(){ var M = STATE.msgs || {}; return Object.keys(M).map(function(k){ return M[k]; }).filter(function(v){ return v && !v.deleted && v.text; }).sort(function(a, b){ return (+a.at || 0) - (+b.at || 0); }); }
 
 function chOf(site){ return chMsgs().filter(function(v){ return v.site === site; }); }
@@ -8123,7 +8107,7 @@ function insqSheet(){
     + (hist ? '<div class="wp-sec" style="margin-top:12px">' + esc(t('آخر التعديلات')) + '</div><ul class="hint" style="margin:0;padding-inline-start:18px">' + hist + '</ul>' : '')
     + '</div></div>';
 }
-/* The risk register as CONTRACTOR keeps it internally (register v6, owner's request V47.16): three statuses, the */
+
 PV.RISK_ST = ['قائم', 'وقع فعلًا', 'مغلق'];
 
 PV.RISK_IMP = null;
@@ -8448,7 +8432,7 @@ function hrmFormNeed(){
   if (n && !ok) need.push('مقاسات كل مدخل: الطول والعرض والارتفاع');
   return need;
 }
-/* The follow-up cameras' categories (V47.54): where each camera stands (six places), its kind (bullet or PTZ) and */
+
 PV.MC_MAP = {"DRB-BSN-CAM-0001":["BULLET 4 - طريق اللؤلؤة 56 / existing POLE",1],"DRB-BSN-CAM-0002":["BULLET 4 - المحور الشرقي 50 / existing B13",0],"DRB-BSN-CAM-0003":["PTZ 3 - طريق سوق الزهور 62 / existing C16",1],"DRB-BSN-CAM-0004":["BULLET 3 - طرق المشاة 15 / existing POLE",0],"DRB-BSN-CAM-0005":["BULLET 1 - شارع 104 / existing B22",0],"DRB-BSN-CAM-0006":["BULLET 1 - شارع 108 / existing C25",0],"DRB-BSN-CAM-0007":["BULLET 2 - شارع 111 / existing POLE",0],"DRB-BSN-CAM-0008":["BULLET 3 - المحور الشمالي 38 / existing B31",1],"DRB-BSN-CAM-0009":["BULLET 3 - طريق اللؤلؤة 56 / existing C34",0],"DRB-BSN-CAM-0010":["BULLET 1 - المحور الشرقي 50 / existing POLE",0],"DRB-BSN-CAM-0011":["BULLET 5 - طريق سوق الزهور 62 / existing B40",1],"DRB-BSN-CAM-0012":["BULLET 3 - طرق المشاة 15 / existing C43",0],"DRB-BSN-CAM-0013":["BULLET 2 - شارع 104 / existing POLE",0],"DRB-BSN-CAM-0014":["BULLET 3 - شارع 108 / existing B49",0],"DRB-BSN-CAM-0015":["BULLET 3 - شارع 111 / existing C52",1],"DRB-BSN-CAM-0016":["PTZ 1 - المحور الشمالي 38 / existing POLE",0],"DRB-BSN-CAM-0017":["BULLET 3 - طريق اللؤلؤة 56 / existing B58",0],"DRB-BSN-CAM-0018":["BULLET 5 - المحور الشرقي 50 / existing C61",1],"DRB-BSN-CAM-0019":["PTZ 5 - طريق سوق الزهور 62 / existing POLE",0],"DRB-BSN-CAM-0020":["BULLET 2 - طرق المشاة 15 / existing B67",0],"DRB-BSN-CAM-0021":["BULLET 2 - شارع 104 / existing C70",0],"DRB-BSN-CAM-0022":["BULLET 3 - شارع 108 / existing POLE",0],"DRB-BSN-CAM-0023":["BULLET 5 - شارع 111 / existing B76",0],"DRB-BSN-CAM-0024":["PTZ 2 - المحور الشمالي 38 / existing C79",1],"DRB-BSN-CAM-0025":["BULLET 2 - طريق اللؤلؤة 56 / existing POLE",1],"DRB-BSN-CAM-0026":["BULLET 1 - المحور الشرقي 50 / existing B85",1],"DRB-BSN-CAM-0027":["BULLET 4 - طريق سوق الزهور 62 / existing C88",1],"DRB-BSN-CAM-0028":["BULLET 1 - طرق المشاة 15 / existing POLE",1],"DRB-BSN-CAM-0029":["PTZ 3 - شارع 104 / existing B94",0],"DRB-BSN-CAM-0030":["BULLET 3 - شارع 108 / existing C97",0],"DRB-BSN-CAM-0031":["BULLET 2 - شارع 111 / existing POLE",1],"DRB-BSN-CAM-0032":["BULLET 2 - المحور الشمالي 38 / existing B103",0],"DRB-BSN-CAM-0033":["BULLET 5 - طريق اللؤلؤة 56 / existing C106",0],"DRB-BSN-CAM-0034":["BULLET 2 - المحور الشرقي 50 / existing POLE",0],"DRB-BSN-CAM-0035":["BULLET 4 - طريق سوق الزهور 62 / existing B112",1],"DRB-BSN-CAM-0036":["PTZ 4 - طرق المشاة 15 / existing C115",0],"DRB-BSN-CAM-0037":["BULLET 1 - شارع 104 / existing POLE",0],"DRB-BSN-CAM-0038":["PTZ 4 - شارع 108 / existing B121",1],"DRB-BSN-CAM-0039":["PTZ 2 - شارع 111 / existing C124",1],"DRB-BSN-CAM-0040":["PTZ 4 - المحور الشمالي 38 / existing POLE",0],"DRB-BSN-CAM-0041":["BULLET 4 - طريق اللؤلؤة 56 / existing B130",0],"DRB-BSN-CAM-0042":["BULLET 2 - المحور الشرقي 50 / existing C133",0],"DRB-BSN-CAM-0043":["BULLET 4 - طريق سوق الزهور 62 / existing POLE",0],"DRB-BSN-CAM-0044":["BULLET 1 - طرق المشاة 15 / existing B139",1],"DRB-BSN-CAM-0045":["PTZ 1 - شارع 104 / existing C142",0],"DRB-BSN-CAM-0046":["BULLET 4 - شارع 108 / existing POLE",0],"DRB-BSN-CAM-0047":["PTZ 2 - شارع 111 / existing B148",0],"DRB-BSN-CAM-0048":["BULLET 2 - المحور الشمالي 38 / existing C151",1],"DRB-BSN-CAM-0049":["BULLET 1 - طريق اللؤلؤة 56 / existing POLE",0],"DRB-BSN-CAM-0050":["PTZ 5 - المحور الشرقي 50 / existing B157",0],"DRB-BSN-CAM-0051":["PTZ 4 - طريق سوق الزهور 62 / existing C160",1],"DRB-BSN-CAM-0052":["BULLET 4 - طرق المشاة 15 / existing POLE",0],"DRB-BSN-CAM-0053":["BULLET 1 - شارع 104 / existing B166",0],"DRB-BSN-CAM-0054":["PTZ 2 - شارع 108 / existing C169",1],"DRB-BSN-CAM-0055":["BULLET 4 - شارع 111 / existing POLE",0],"DRB-BSN-CAM-0056":["BULLET 4 - المحور الشمالي 38 / existing B175",0],"DRB-BSN-CAM-0057":["BULLET 4 - طريق اللؤلؤة 56 / existing C178",0],"DRB-BSN-CAM-0058":["BULLET 1 - المحور الشرقي 50 / existing POLE",1],"DRB-BSN-CAM-0059":["BULLET 1 - طريق سوق الزهور 62 / existing B184",1]};
 
 PV.MC_ROADS = [
@@ -8493,7 +8477,7 @@ function mcFiltRow(){
   return '<div class="catrow">' + PV.MC_KINDS.map(function(k){ return b('data-fmck', k[0], k[1], C.K[k[0]], FILT.mck === k[0]); }).join('') + '</div>'
     + '<div class="catrow">' + PV.MC_ROADS.filter(function(r){ return C.R[r[0]].n || FILT.mcr === r[0]; }).map(function(r){ return b('data-fmcr', r[0], r[1], C.R[r[0]].n, FILT.mcr === r[0]); }).join('') + '</div>';
 }
-/* Canonical definitions used everywhere: visit/survey/installation states, challenge categories (chalCats), location choices (locOpts/locApplies), helper predicates. Define a definition here only. */
+
 function svVisited(r){ return !!r && !r.deleted; }
 
 function svReached(r){ return !!r && !r.deleted && (!r.access || r.access === 'تم الوصول'); }
@@ -8940,7 +8924,7 @@ function skinRowSync(){
   var html = PV.SKINS.map(function(x){ return '<button type="button" class="chip' + (x[0] === cur ? ' on' : '') + '" data-skin="' + x[0] + '">' + esc(t(x[1])) + '</button>'; }).join('');
   if (row.getAttribute('data-h') !== cur + '|' + LANG){ row.innerHTML = html; row.setAttribute('data-h', cur + '|' + LANG); row.setAttribute('aria-label', t('المظهر')); }
 }
-/* (V47.4) Decides which answer a question gets before any answer is drawn. Each answer section */
+
 PV.AQ_INTENTS = [
   { id:'reader',   s:/قارئ|قراء|القراء|اشاره|بترسل|ترسل|بيبعت|بتبعت|اونلاين|اوفلاين|online|offline|مقطوع/, w:/(^|\s)شغال/,
     ask:'كام قارئ بيرسل دلوقتي', lbl:'إشارة القرّاء' },
@@ -9034,7 +9018,7 @@ function aqAskCard(L){
     + L.slice(0, 4).map(function(I){ return '<button type="button" class="chip" data-assistq="' + esc(I.ask || I.lbl) + '">' + esc(t(I.lbl)) + '</button>'; }).join('')
     + '</div></div>';
 }
-/* (V47.5) Phase 2 of the brain plan: a question about sensors, shipments, vehicles, the pace, people's */
+
 function aqAnswer(q){
   var F = aqFollow(q);
   if (F && F.act) return aqFollowAct(F);
@@ -9408,7 +9392,7 @@ function aqTeachDel(p){
   logEvent('حذف درسٍ من المساعد — ' + p);
   return true;
 }
-/* Data-correction requests from the field (fixreqs) and their review. */
+
 var GED = null;
 var GED_REG = {
   rk:  { t:'خطر',           del:'rkdel',  list:function(){ return risksList(); },  key:'id',  save:function(){ riskSave(); }, may:'settings',
@@ -9564,7 +9548,7 @@ function assistQCard(){
     + '<div class="actions">' + btn('\u21BB ' + t('حدّث'), 'btn-quiet btn-sm', ' data-aqref="1"')
     + (R.length ? ' ' + btn('\u2B07 ' + t('إكسل — كل الأسئلة'), 'btn-secondary btn-sm', ' data-aqxls="1"') : '') + '</div>');
 }
-/* Human-readable labels for recorded data, texts written about a point, layer colour by approval stage, field names and company names per UI language. */
+
 var SV_LABELS = { hrm_ent:'الجهة المسؤولة عن الباب', hrm_n:'عدد المداخل', ctype:'نوع المجمع', tbar:'الحاجز التنظيمي للتوجيه — العدد',
   access:'الوصول', mount:'نوع التركيب', loc:'موقع النقطة', power:'مصدر الكهرباء', power_src:'مصدر الطاقة',
   power_note:'ملاحظة الكهرباء', power_yn:'كهرباء الموقع', pdist:'بُعد مصدر الكهرباء',
@@ -9717,7 +9701,7 @@ function ptsInstall(x){
   if (byType) return byType;
   return siteZone(x) === 'cor' ? cfgGet('insCor') : cfgGet('insCamp');
 }
-/* Installation points for a given type read from one place (what gets installed where). */
+
 function insRecalcPlan(){
   var ch = [], zero = 0;
   Object.keys(STATE.inss || {}).forEach(function(id){
@@ -10430,7 +10414,7 @@ PAGE.forms = { m:'الميدان', t:'النماذج الميدانية',
           + '<p class="hint">' + esc(t('المعاملان يُضبطان في الإعدادات ← نقاط الفك، ويضربان وزن الفك بحسب حالة الجهاز.')) + '</p>');
   })();
   }};
-/* Assignment from list or map, request codes, and the proposed device solution for a point before an installation request. */
+
 var ASN_OPEN = false, ASN_TO = '', ASN_KIND = 'visit', ASN_WHEN = '';
 var SEL = Object.create(null), SEL_N = 0;
 
@@ -10804,7 +10788,7 @@ function asnTeamCommit(){
     gateSay(firstBlock);
   render(1);
 }
-/* What is ready per request type and the condition chain explaining why a point cannot be assigned. */
+
 PV.ASN_READY = {
   visit:   { layer:'survey',  why:'لم تُزر ولم تُسنَد بعد',
              ok:function(x){ return !svDone(STATE.recs[x.id]); } },
@@ -11149,7 +11133,7 @@ function mineFiltered(){
   });
   return STATE.sites.filter(function(x){ return ids[x.id]; });
 }
-/* Field forms that write to the engine, the two approvals, missing survey fields, required-field marking and save blocking. */
+
 PV.TK_ST = ['مطلوب','قيد التنفيذ','منفّذ','معتمد','مُعاد'];
 
 var FORM = { site:'', mount:'', power:'', height:'', cable:'', chals:[], note:'',
@@ -11279,7 +11263,6 @@ function formSite(){
   return (FORM.site && siteFind(FORM.site)) || null;
 }
 
-
 PV.SV_FIT = ['','مناسب','مناسب بتعديل','غير مناسب'];
 PV.SV_CIVIL = ['','لا','نعم — حفر وقواعد','نعم — تثبيت حديدي فقط'];
 PV.SV_EQUIP = ['','لا يحتاج','سلّم','سقالة','رافعة'];
@@ -11342,7 +11325,7 @@ function capPending(){
 }
 
 function capChecksOk(o){ return !!o && o.loc === 'ok' && o.mdl === 'ok' && o.run === 'ok'; }
-/* The two field forms: what is needed first, in the order the person does it on site; the rest one tap away; a bar that says what is still missing. */
+
 function fcChips(key, label, opts, req){
   return '<div class="field" data-need="' + key + '"><label>' + esc(t(label)) + (req ? ' <span class="req">*</span>' : '') + '</label><div class="chips">' + opts.filter(Boolean).map(function(o){ var on = FORM[key] === o;
     return '<button type="button" class="chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-fc="' + key + '|' + esc(o) + '">' + esc(t(o)) + '</button>'; }).join('') + '</div></div>';
@@ -11368,7 +11351,7 @@ function insNeed(){ var L = [], ph = FORM.photos || {}, bad = insStatusIs(FORM.s
 function fmBarIn(kind){ var N = kind === 'ins' ? insNeed() : svNeed();
   return '<div class="fm-st">' + (N.length ? '<b>' + esc(t('باقي')) + ' ' + nm(N.length) + '</b><small>' + N.slice(0, 3).map(function(x){ return esc(t(x[1])); }).join(' \u00b7 ') + (N.length > 3 ? ' \u2026' : '') + '</small>' : '<b class="ok">' + esc(t('جاهزة للحفظ')) + '</b>') + '</div>'; }
 function formBar(){ var b = document.getElementById('fmBar'); if (!b) return; var k = b.getAttribute('data-k'), st = b.querySelector('.fm-st'), h = fmBarIn(k); if (st && st.outerHTML !== h){ st.outerHTML = h; if (typeof i18nDomPass === 'function') i18nDomPass(); } var p = b.querySelector('.btn-primary'); if (p) p.classList.toggle('wait', (k === 'ins' ? insNeed() : svNeed()).length > 0); }
-/* Goes to the first thing still missing. True when something is. */
+
 function fmStop(kind){ var N = kind === 'ins' ? insNeed() : svNeed(); if (!N.length) return false; var el = document.querySelector('#content [data-need~="' + N[0][0] + '"]'); toast(t('أكمِل') + ': ' + N.map(function(x){ return t(x[1]); }).join(' \u00b7 '));
   Array.prototype.forEach.call(document.querySelectorAll('.fm-miss'), function(x){ x.classList.remove('fm-miss'); }); if (el){ var d = el.closest('details'); if (d) d.open = true; el.classList.add('fm-miss'); if (el.scrollIntoView) el.scrollIntoView({ block:'center', behavior:'smooth' }); var i = el.querySelector('input:not([type=file]),textarea'); if (i) try { i.focus({ preventScroll:true }); } catch (e){ LS_ERR = e; } } return true; }
 function svFormHtml(s){
@@ -11412,7 +11395,7 @@ function insFormHtml(s){
     + fmFold('ins', prjGen() ? 'صور أخرى' : 'الشبكة وصور أخرى', (prjGen() ? '' : '<div class="grid cols-3"><div class="field"><label>' + esc(t('بادئة الشبكة')) + '</label><input dir="ltr" data-form="prefix" placeholder="10.20.30" value="' + esc(FORM.prefix) + '"></div><div class="field"><label>' + esc(t('العناوين المشتقّة')) + '</label><input dir="ltr" readonly value="' + esc(ipsOf(FORM.prefix)) + '"></div><div class="field"><label>' + esc(t('عدد الأطقم المركّبة')) + '</label><input type="number" min="0" data-form="kits_done" value="' + esc(FORM.kits_done || '') + '"></div></div>') + photoCard(['plate', 'لوحة رقم الموقع', 0], ['panel', 'لوحة الأجهزة', 0], ['serial', 'السيريال', 0]))
     + '<div class="fm-bar" id="fmBar" data-k="ins">' + fmBarIn('ins') + btn('مسودّة', 'btn-secondary', ' data-insdraft="1"') + btn(bad ? 'حفظ' : 'إتمام التركيب', 'btn-primary' + (insNeed().length ? ' wait' : ''), ' data-inssave="1"') + '</div></div>';
 }
-/* A form opened without its point: the person's own points, ready to open. */
+
 function formPickHtml(kind){
   var L = homeTasks().filter(function(o){ return kind === 'install' ? o.x.kind === 'install' : o.x.kind === 'visit'; });
   return '<div class="hm"><div class="inline-form"><input type="search" id="fSiteQ" placeholder="' + esc(t('ابحث بالمعرّف أو الشاخص')) + '" dir="auto">' + btn('بحث', 'btn-secondary btn-sm', ' data-fsq="1"') + '</div>'
@@ -11423,7 +11406,7 @@ if (typeof document === 'object' && document.addEventListener){
     if (ty === 'change' && el.id === 'fmAdd' && el.value){ FORM.parts[el.value] = 1; FORM._kit = 1; render(1); return; } setTimeout(formBar, 0); }); });
   document.addEventListener('click', function(){ if (document.getElementById('fmBar')) setTimeout(formBar, 30); });
 }
-/* Field questions written for a project: shown on the survey and install forms, required where the project says so, kept with the visit, and read back in reviews and exports. */
+
 function qAns(){ return FORM.q && typeof FORM.q === 'object' ? FORM.q : (FORM.q = {}); }
 function qOf(s, st){ return s ? prjQs(s.type).filter(function(q){ return (q.st || 'sv') === st; }) : []; }
 function qField(q){
@@ -11435,11 +11418,11 @@ function qField(q){
 }
 function qHtml(s, st){ return qOf(s, st).map(qField).join(''); }
 function qNeed(s, st){ var a = qAns(); return qOf(s, st).filter(function(q){ var v = a[q.k]; return q.req && (v === '' || v == null || (Array.isArray(v) && !v.length)); }).map(function(q){ return ['q_' + q.k, q.l]; }); }
-/* Only the answers of this form, numbers as numbers. */
+
 function qTake(s, st, was){ var a = qAns(), o = Object.assign({}, was || {}); qOf(s, st).forEach(function(q){ var v = a[q.k]; if (v === '' || v == null) delete o[q.k]; else o[q.k] = q.kind === 'num' ? cfgN(v) : v; }); return o; }
 function qFacts(r){ return !r || !r.q ? [] : Object.keys(r.q).map(function(k){ var q = prjQ(k); return q ? [q.l, qShow(q, r.q[k])] : null; }).filter(function(x){ return x && x[1] !== ''; }); }
 function qSet(k, v){ qAns()[k] = v; if (typeof SVD === 'object'){ SVD.dirty = true; svDraftSoon(); } if (typeof formBar === 'function') formBar(); }
-/* The survey of a point in a project made from a template: arrival, photos, the project's own questions, what is in the way, and the kit those answers lead to. */
+
 function qSurvey(s, on, chal){
   var K = Object.keys(qTake(s, 'sv')).length ? prjKit(s, { q:qTake(s, 'sv') }) : null;
   return '<section class="card"><div class="card-body">' + qHtml(s, 'sv') + fcChips('fit', 'هل الموقع مناسب للتركيب؟', PV.SV_FIT, 1)
@@ -11456,7 +11439,7 @@ if (typeof document === 'object' && document.addEventListener){
     Array.prototype.forEach.call(x.parentNode.children, function(b){ var o = b.getAttribute('data-qpick').slice(k.length + 1), on = Array.isArray(a[k]) ? a[k].indexOf(o) > -1 : a[k] === o; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); qKitLive(); });
   document.addEventListener('input', function(e){ var el = e.target; if (el && el.hasAttribute && el.hasAttribute('data-q')){ qSet(el.getAttribute('data-q'), el.value); qKitLive(); } });
 }
-/* What the survey counted, question by question: totals for numbers and shares for choices. */
+
 function qTotals(){
   var R = Object.keys(STATE.recs || {}).map(function(id){ return STATE.recs[id]; }).filter(function(r){ return r && r.q; }), out = '';
   (PV.PRJ.qs || []).filter(function(q){ return (q.st || 'sv') === 'sv'; }).forEach(function(q){
@@ -11469,7 +11452,7 @@ function qTotals(){
   });
   return out ? '<div class="grid cols-2" style="align-items:start">' + out + '</div>' : card('', '<p class="hint" style="margin:0">' + esc(t('لا زيارات مسجّلة بعد')) + '</p>');
 }
-/* The survey form: basic fields first and details on demand, prefix generation, automatic photo checks, and the draft that survives iOS closing the page. */
+
 var SV_MORE = false;
 function svExtra(s){ if (prjGen()) return '';
   var isCamp = s.type === 'مجمع';
@@ -11481,7 +11464,6 @@ function svExtra(s){ if (prjGen()) return '';
   var ip     = ipsOf(s.net || FORM.prefix || '');
 
   var h = '';
-
 
   h += card('بيانات مسجّلة — راجعها',
       '<div class="pop-rows" style="margin:0">'
@@ -11507,7 +11489,6 @@ function svExtra(s){ if (prjGen()) return '';
         })()
       + '</div>'
       + '<p class="hint">' + esc(t('من ملفات المشروع — للقراءة فقط؛ واطلب تصحيحًا إن وجدت في الموقع غيرَها.')) + '</p>');
-
 
   if (isCamp) h += card('بيانات المجمع',
       '<div class="grid cols-2">'
@@ -11747,7 +11728,7 @@ function svDraftApply(d){
     toast(t('استُعيد المسح الذي انقطع — أكمله ثم احفظ'));
   }
 }
-/* Demo-point kits, single-point form, production error capture, events carrying their point and actor. */
+
 function insPrefill47(s, parts){ if (prjGen()) return '';
   var e = s && s.ex47; if (!e) return '';
   if (FORM._pre47 === s.id) return FORM._pre47msg || '';
@@ -11898,13 +11879,13 @@ function logEvent(what, site, who, when){
   STATE.evlog[e.id] = e;
   CORE.dirty('evlog', e.id, e);
 }
-/* Parts picker, three items missing from the worker, the point's full history, and the first-run tour. */
+
 var SOL_LINES = {}, SOL_Q = ''; PV.PAT_NAME = '';
 
 PV.MYPOS = null; PV.POS_WATCH = 0;
 
 function posWatch(){
-  if (!PV.FB_CFG.apiKey) return;   /* the open demo asks for a location only when a button needs it */
+  if (!PV.FB_CFG.apiKey) return;
   if (typeof navigator === 'undefined' || !navigator.geolocation) return;
   try{
     PV.POS_WATCH = navigator.geolocation.watchPosition(function(p){
@@ -12023,7 +12004,7 @@ function tourPages(){
 }
 
 function tourMaybe(){
-  if (!PV.FB_CFG.apiKey) return;   /* the open demo starts on the work; the tour stays behind its button */
+  if (!PV.FB_CFG.apiKey) return;
   try { if (lsGet('drb14.tour') === (myUid() || '1')) return; } catch (e){ return; }
   if (!tourPages().length) return;
   TOUR.i = 0; TOUR.open = true;
@@ -12077,7 +12058,7 @@ function tourHtml(){
     +   '<p class="hint" style="margin:10px 0 0"><button type="button" class="btn btn-quiet btn-sm" data-tourstop="1">' + esc(t('لا تعرضها ثانيةً')) + '</button></p>'
     + '</div></div>';
 }
-/* Team numbers in one pass, bug report and bug screen, accepted-only work rule, daily WhatsApp briefing, company phone book and company rename. */
+
 var PH_MISS = [];
 function phonesCard(){
   var U = STATE.users || {}, all = [], no = [];
@@ -12244,7 +12225,7 @@ PV.WA_KINDS = {
   hand:  { n:'إشعار تسليم',       i:'\u{1F91D}' },
   dis:   { n:'إشعار فك',          i:'\u{1F9E9}' }
 };
-/* Work breakdown structure, plan versus actual, plan export with formulas, item file and the trials page. */
+
 function wbsRows(){ return (STATE.wbs && Array.isArray(STATE.wbs.rows)) ? STATE.wbs.rows : []; }
 function wbsKeys(){
   var K = (STATE.wbs && Array.isArray(STATE.wbs.keys)) ? STATE.wbs.keys : [];
@@ -12771,7 +12752,7 @@ PAGE.wbs = { m:'التخطيط', t:'متابعة الخطة التفصيلية',
           + btn('\u2B07 ' + t('إكسل — قيمًا فقط'),'btn-secondary btn-sm',' data-xls="wbs"'))
       + '<p class="hint">' + esc(t('الإنجاز يُكتب للبنود الفرعية، ويُجمَّع للآباء بالمدة. والحالة والموقف الزمني يُحسَبان من تاريخ اليوم — لا يُكتبان.')) + '</p>';
   }};
-/* Weekly tasks as sentence cards, meeting mode, the one filter for screen and paper, and path filtering with each path's status. */
+
 var WT_F = ''; PV.WT_Q = ''; PV.WT_NEW = false; PV.WT_T = 0; PV.WT_RESET = 0;
 var WT_ST = ['مكتمل','جاري العمل','قيد الانتظار','متوقف'];
 
@@ -17802,7 +17783,7 @@ function notifSettingsCard(){
 PV.POP_T = 0;
 
 function notifPop(n){
-  if (!PV.FB_CFG.apiKey && Date.now() - (PV.IN_AT || (PV.IN_AT = Date.now())) < 20000) return;   /* the open demo: the bell already counts what waited */
+  if (!PV.FB_CFG.apiKey && Date.now() - (PV.IN_AT || (PV.IN_AT = Date.now())) < 20000) return;
   if (!n || typeof document === 'undefined' || !document.body) return;
   if (npopMuted()) return;
   var wrap0 = document.getElementById('notifPop'), now0 = Date.now();
@@ -18213,7 +18194,7 @@ var ROLE = 'tech';
 PV.BOSS_EMAILS = ['admin@darbeel.local'];
 
 function isBossHere(){
-  try { var u = FB.auth && FB.auth.currentUser; if (PV.FB_CFG && PV.FB_CFG.apiKey) return !!(u && u.uid && PV.BOSS_UID === u.uid);   /* a real cloud: the server's claim, never an email */
+  try { var u = FB.auth && FB.auth.currentUser; if (PV.FB_CFG && PV.FB_CFG.apiKey) return !!(u && u.uid && PV.BOSS_UID === u.uid);
     return !!(u && PV.BOSS_EMAILS.indexOf(String(u.email || '').toLowerCase()) > -1); }
   catch (e){ return false; }
 }
@@ -19765,7 +19746,7 @@ function ghCard(){
 }
 
 var SESS_PW = '';
-/* What's-new sheet and the survey-edit panel wrapper: whatsNewMaybe decides once per update whether to show the release lines (engineer and up); the release-notes log itself ships in app-office.js (V38.51) and the sheet waits for it through drbChunkReady. */
+
 var WN = null;
 
 function whatsNewMaybe(){
@@ -19978,7 +19959,7 @@ var PAGE_CAP = {
   disp:'settings', items:'settings', buycat:'settings', sup:'settings', consts:'settings',
   exp:'exportAll', retain:'delete', sync:'settings'
 };
-/* The project map drawn on the device from the project's own streets and boundaries. It is the base while PV.MAP_DRAWN is on (invented places have no real streets under them); switch it off to use the online map and imagery. */
+
 PV.MAP_DRAWN = true;
 PV.MAP_HOME = [19.3165, 51.1865];
 var DRAWN = { data:null, busy:null, look:{
@@ -20027,13 +20008,13 @@ function baseTiles(url, opt){
   var o = Object.assign({}, opt, { attribution:t('خريطة المشروع') }); delete o.maxNativeZoom; o.maxZoom = 21;
   var ly = new DRAWN.cls(o); ly._look = url === TILES.esri ? 'sat' : 'map'; return ly;
 }
-/* the same picture for the 3D map */
+
 function drawnStyle3d(sat){
   if (!DRAWN.proto){ DRAWN.proto = true;
     if (maplibregl.addProtocol) maplibregl.addProtocol('drawn', function(rq){ var m = /^drawn:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/.exec(rq.url); return drawnLoad().then(function(){ return new Promise(function(res, rej){ var cv = document.createElement('canvas'); cv.width = cv.height = 512; drawnPaint(cv, +m[3], +m[4], +m[2], m[1]); cv.toBlob(function(b){ if (!b) return rej(new Error('tile')); b.arrayBuffer().then(function(d){ res({ data:d }); }, rej); }); }); }); }); }
   return { version:8, sources:{ base:{ type:'raster', tiles:['drawn://' + (sat ? 'sat' : 'map') + '/{z}/{x}/{y}'], tileSize:512, maxzoom:19, attribution:t('خريطة المشروع') } }, layers:[{ id:'ground', type:'background', paint:{ 'background-color':sat ? '#8F7B5F' : '#F3EFE8' } }, { id:'base', type:'raster', source:'base' }] };
 }
-/* Point lifecycle (one state read by all), task index by point and type, and stacked points on one coordinate. */
+
 var LIFE = {
   todo:      { c:'#9FB0AA', n:'لم تُزر',                 d:'لم تُسجَّل زيارتُها بعد.' },
   stuck:     { c:'#8D6E63', n:'تحتاج زيارة أخرى', d:'تمت الزيارة ولم يستكمل المسح (الطريق مغلق أو لا تصريح أو منع الدخول أو الموقع غير مطابق) — تزار مرة أخرى، والسبب في سجل النقطة.' },
@@ -20186,7 +20167,7 @@ function mapInit(){
   var fz = mapFlySoon.id ? siteFind(mapFlySoon.id) : null;
   MAP = L.map(el, { preferCanvas:true, zoomControl:false, attributionControl:true })
          .setView(fz && fz.lat ? [fz.lat, fz.lng] : PV.MAP_HOME, fz && fz.lat ? 18 : 13);
-  /* Open on the whole project: a fixed place and zoom cuts it on a phone, and is the wrong city for a new project. */
+
   if (!(fz && fz.lat)){ try { var fp = (STATE.sites || []).filter(function(x){ return +x.lat && +x.lng; }).map(function(x){ return [+x.lat, +x.lng]; }); if (fp.length) MAP.fitBounds(fp, { paddingTopLeft:[24, 120], paddingBottomRight:[24, 110], maxZoom:17, animate:false }); } catch (eF){ LS_ERR = eF; } }
   try { MAP.whenReady(vitMapReady); } catch (e){ vitMapReady(); }
   L.control.zoom({ position:'topleft' }).addTo(MAP);
@@ -20263,7 +20244,7 @@ function mapPaintMove(){
   clearTimeout(PV._mapMoveT);
   PV._mapMoveT = setTimeout(function(){ mapPaint(true); }, 120);
 }
-/* Incremental map painting (never rebuilt from scratch), marker cache MK, faster first paint, flying to a point, locate, theme and satellite toggles. */
+
 var MK = { by:{}, pLast:0, pTimer:0, pFull:false, sig:'', gen:0, defer:null };
 
 PV.ShapeMk = null;
@@ -20532,7 +20513,7 @@ function mapSat(on){
 
   if (el) basemapSatCls();
 }
-/* Export/import with real data, ExcelJS for self-updating files, and Word export that stays inside the app. */
+
 var XLSX_READY = false, XLSX_LOADING = null;
 
 function xlsxLoad(){
@@ -21197,7 +21178,7 @@ PV.SHEET_NAMES = {
   wos:'المستودع', crews:'الطواقم',
   ev:'سجل الأحداث', perms:'الصلاحيات'
 };
-/* Current page to Excel, the tasks file from a template, and KMZ/KML import. */
+
 EXP.xlsAll = false;
 
 function lsGet(k){ try { return localStorage.getItem(prjKey(k)); } catch (e){ LS_ERR = e; return null; } }
@@ -21350,7 +21331,7 @@ function kmiImport(file){
   };
   fr.readAsArrayBuffer(file);
 }
-/* GeoJSON export, offline basemap, device map for outages, authority buildings and dispatch places layers, Gardens sensor planning and camp-boundary editing. */
+
 var BASEMAP = { manifest:null, have:null, layer:null, arc:null, busy:null, loading:false };
 PV.BASEMAP_CACHE = 'darbeel-basemap'; PV.BASEMAP_FILE = 'maps/sectors.pmtiles'; var BASEMAP_MAX = 30 * 1024 * 1024;
 
@@ -21423,7 +21404,7 @@ var IOT = { on:false, data:null, busy:false, layer:null, Z:16, edit:null };
 var IOT_C = { gw:'#F5A623', sensor:'#2EC4B6' };
 
 function mayIot(){ var b = (typeof effRole === 'function') ? effRole(ROLE) : ROLE; return b === 'engineer' || b === 'admin' || b === 'supervisor'; }
-/* Sensors and gateways as first-class points, and splitting a camp. */
+
 PV.IOT_ST = ['مخطط', 'مُركّب', 'معطّل'];
 PV.IOT_N = 12;
 function iotOf(id){
@@ -21736,7 +21717,7 @@ function bedPanelHtml(){
     + btn(t('إلغاء'), 'btn-quiet btn-sm', ' data-bedcancel="1"')
     + '</div></div>';
 }
-/* Report lines (Abar Mid), hybrid map with street names over satellite, and Google Maps inside our map. */
+
 PV.FONTS_MAX = 450 * 1024;
 function fontsCard(){
   var F = CFG.fonts || {}, ed = may('settings');
@@ -22071,7 +22052,7 @@ PV.IMP_COLS = {
 };
 
 PV.IMP_PREVIEW = null;
-/* Authority camera report, service worker registration, auto-update, version announcement, the epoch (no uploads from a pre-epoch device) and 'sync everyone now'. */
+
 function agcyDms(v){
   var m = String(v || '').match(/(\d+)°(\d+)'([\d.]+)"?\s*([NS])[^\d]*(\d+)°(\d+)'([\d.]+)"?\s*([EW])/);
   if (!m) return null;
@@ -22335,7 +22316,7 @@ function libsLinePaint(){
       + (libLoad.fellBack ? ' <span class="hint" style="margin:0">' + esc(t('استُعمل المصدر العام احتياطًا')) + ' \u00d7' + nm(libLoad.fellBack) + '</span>' : '');
   });
 }
-/* Role switching, logout, add-to-home-screen prompts (incl. iPhone) and the login page. */
+
 function roleWatch(v){
   if (v.active === false && prjCloudOn()){ prjRevoked(true); return; }
   var nr = isBossHere() ? 'admin' : (roleKnown(v.role) ? v.role : 'tech');
@@ -22788,7 +22769,7 @@ function loginBg(){
   }
   cv.__stop = function(){ var e = document.getElementById('lgShine'); if (e) e.remove(); var g = document.getElementById('lgGlow'); if (g) g.remove(); };
 }
-/* Field map-first home, composite-name parsing, companies board and company camps classified. */
+
 var FIELD_MODE = 'survey'; PV.FIELD_PREV = 'survey';
 var EXP_OPEN = false;
 var POP_SITE = '';
@@ -23009,7 +22990,7 @@ function legendShapes(){
           + '<span>' + by[sh].map(function(k){ return esc(typeShort(k)); }).join(' \u00b7 ') + '</span></div>';
       }).join('');
 }
-/* Drawing board and its modules: survey details, single challenge key, rooms with sensors. */
+
 function routePanelHtml(){
   var area = ROUTE.mode === 'area', camp = area && ROUTE.type === 'مجمع';
   var hits = camp ? areaCampHits() : [];
@@ -23349,7 +23330,7 @@ function mapTopFold(h){
   }
   return out;
 }
-/* Authority hall screen, completion forecast, progress map, far points, satellite in the authority screen, week sentence and the hall view. */
+
 var KK_ZONE = 'البساتين';
 
 function geoOutliers(P){
@@ -23424,7 +23405,7 @@ PV.PM_CLICK_SKIP = 0;
 var KIOSK_ON = false, KIOSK_TIMER = null; PV.KIOSK_CYCLE = null; PV.KIOSK_STEP = 0;
 
 PV.KSC = null;
-/* Authority follow-up page: dynamic follow-up, season brief header, 'whose turn' groups, two modes, and the no-challenge camps card. */
+
 var MFU = { at:0, v:null, cosAll:false, edit:'' };
 MFU.parties = ['شركة الخدمة', 'المطور', 'المقاول'];
 
@@ -23742,7 +23723,7 @@ function timePlayToggle(){
   }, 400);
   render();
 }
-/* (V39.20) owner: the twin must live, not only record. The Darbeel card system bridge already brings two */
+
 function liveState(){ return liveState.s || (liveState.s = { on:false, at:0 }); }
 
 function liveOf(x){
@@ -24031,7 +24012,7 @@ function mvdBarHtml(){
     + (S.last ? btn('\u21B6 ' + t('تراجع'), 'btn-quiet btn-sm', ' data-mvdundo="1"') : '')
     + btn('\u2713 ' + t('تم'), 'btn-primary btn-sm', ' data-mvdx="1"') + '</div>';
 }
-/* A detailed KMZ for Google Earth: every planned point, once per app filter as folders, with a full balloon. */
+
 function kmzColor(hex){ var h = String(hex || '#8A939D').replace('#', ''); if (h.length !== 6) h = '8A939D'; return 'ff' + h.slice(4, 6) + h.slice(2, 4) + h.slice(0, 2); }
 function kmzRow(k, v){ return v === '' || v == null ? '' : '<tr><td style="color:#666;padding:2px 8px;white-space:nowrap">' + k + '</td><td style="padding:2px 8px"><b>' + v + '</b></td></tr>'; }
 function kmzFullBuild(){
@@ -24119,7 +24100,7 @@ function kmzFull(){
   });
   return true;
 }
-/* Where data comes from and where it is read, page usage, and the role guide generated from permissions. */
+
 PV.PROV = {
   names:   ['تُولَّد آليًّا من أسماء الحسابات والشركات — لا تُخزَّن؛ يُخزَّن تصحيحُك اليدوي وحدَه',
             'كل شاشةٍ وتقريرٍ يعرض اسمًا بالواجهة الإنجليزية'],
@@ -24253,7 +24234,7 @@ var CAP_SAY = {
 PV.GUIDE = { g:'', role:'' };
 
 ;
-/* Approvals from proposal to decision, authority financial summary, governance gaps, escalation, responsibility matrix and stage chain. */
+
 function fixList(){
   var F = STATE.fixreqs || {};
   return Object.keys(F).map(function(k){ return F[k]; }).filter(Boolean);
@@ -24379,7 +24360,7 @@ function raciSet(i, patch){
   Object.keys(patch).forEach(function(k){ r[k] = patch[k]; });
   raciSave();
 }
-/* Settings: point types, moving points between categories, users from the database, user log, delete/duplicate accounts, passwords, login-name change and on-device account creation. */
+
 var TYPES_NORM = null;
 
 PV.TYPES_OLD_L = { 'LPR':['قراءة اللوحات', 'كاميرات قراءة اللوحات', 'كاميرات LPR', 'كاميرات الهيئة — LPR'], 'كاميرا':['كاميرات الهيئة الذكيّة', 'كاميرات فالهيئة', 'كاميرات الهيئة'] };
@@ -24833,7 +24814,7 @@ function canProvision(){ return rankOf(ROLE) >= rankOf('supervisor'); }
 
 function canMakeRole(r){ return canProvision() && (may('roles') || rankOf(r) <= rankOf(ROLE)); }
 function rolesICanMake(){ return Object.keys(ROLES).filter(canMakeRole); }
-/* Weight rows, zones from one source, display-name fixes and the constants card (incl. pending-upload limit). */
+
 function zoneList(){
   var out = [];
   (STATE.sites || []).forEach(function(x){ if (x.zone && out.indexOf(x.zone) < 0) out.push(x.zone); });
@@ -25362,8 +25343,7 @@ PAGE.items = { m:'الإعدادات', t:'الكتالوج والقوائم',
       + '<p class="hint">' + esc(t('نقل الصنف بين الممر والمجمع ينقل معه احتسابَه في تقسيم النقاط. والحذف ممنوع على ما رُكِّب — وإلا فقدت سجلات التركيب أسماء قطعها.')) + '</p>';
   })();
   }};
-/* Menu and shell, scroll position kept across renders, measured performance and browser vitals, focus kept in fields. */
-/* The menu follows the project itself: plan, site survey, execution, handover, evaluation. */
+
 var NAV = [
   { id:'home', icon:'', label:'اليوم', solo:true, field:true },
   { id:'map',  icon:'\u25C8', label:'الخريطة', solo:true, field:true },
@@ -25377,7 +25357,7 @@ var NAV = [
   { g:'الإدارة', items:[['users','المستخدمون والأدوار'],['items','الكتالوج والقوائم'],['ev','السجلات والإشعارات'],['exp','التصدير والاستيراد'],['recs','السجلات'],['tools','الأدوات'],['sys','صحة النظام']] },
   { g:'المساعدة', items:[['guide','الأدلة'],['acct','حسابي']] }
 ];
-/* A menu item may open one tab of a page: [page, label, tab]. */
+
 function navSees(i){ return seesPage(i[0]) && (!i[2] || tabsOf(i[0]).some(function(x){ return x[0] === i[2]; })); }
 function navOn(i){
   if (CUR !== i[0]) return false;
@@ -25644,7 +25624,6 @@ function focusBack(g){
   } catch (e){ LS_ERR = e; }
 }
 
-/* Phone bar: the three screens this role opens most, and the menu, within thumb reach. */
 var MBAR = [['home', 'اليوم', '<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/>'], ['map', 'الخريطة', '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4.5L15 7 9 4z"/><path d="M9 4v13.5M15 7v13.5"/>'],
   ['mywork', 'شغلي', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'],
   ['sites', 'المواقع', '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'],
@@ -25669,7 +25648,7 @@ if (typeof document === 'object' && document.addEventListener){
   var mbarKb = function(e){ var f = e.target; document.body.classList.toggle('kb', e.type === 'focusin' && !!f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && !/^(checkbox|radio|button|file)$/.test(f.type)); };
   document.addEventListener('focusin', mbarKb); document.addEventListener('focusout', mbarKb);
 }
-/* Today: what waits for this person now, and the shortest way to finish it. Every number here opens its own work. */
+
 PV.HM = { more:0, all:'' };
 var HM_GROUP = { back:['أُعيدت إليك', 'bad'], started:['بدأت ولم تكتمل', 'wrn'], late:['متأخرة', 'bad'], today:['اليوم', 'acc'], next:['القادمة', ''], stuck:['تعذّرت', ''] };
 var HM_ORDER = ['back', 'started', 'late', 'today', 'next', 'stuck'];
@@ -25710,7 +25689,7 @@ function homeTasks(who){
     out = out.concat(L); });
   out.wait = wait; out.by = by; return out;
 }
-/* The next point after this one, in the order the person works. */
+
 function homeNext(skip, kind){ return homeTasks().filter(function(o){ return o.x.site !== skip && o.g !== 'stuck' && (!kind || o.x.kind === kind); })[0] || null; }
 function hmOpen(kind, id){
   if (kind === 'visit'){ formGo(id); POP_OPEN = false; CUR = 'svForm'; }
@@ -25735,7 +25714,7 @@ function hmRow(o){
   return '<button type="button" class="hm-row" data-hmgo="' + o.x.kind + '|' + esc(s.id) + '"><span class="hm-m"><b>' + esc(hmTitle(s)) + '</b><small>' + esc(hmSub(s)) + (o.why ? ' \u2014 ' + esc(o.why) : '') + '</small></span>'
     + '<span class="hm-e">' + (o.d != null ? '<span class="num">' + esc(kmTxt(o.d)) + '</span>' : (hmWhen(o) ? '<span class="num">' + esc(hmWhen(o)) + '</span>' : '')) + '</span></button>';
 }
-/* Works outdoors: crews and their supervisors. */
+
 function hmOut(){ return isFieldRole(ROLE) && rankOf(ROLE) < rankOf('dispatch') && effRole(ROLE) !== 'engineer'; }
 function hmBar(){
   var on = STATE.meta.online !== false && (typeof navigator === 'undefined' || navigator.onLine !== false), q = CORE.waiting(), h = '';
@@ -25763,10 +25742,9 @@ function hmField(){
   return h;
 }
 
-/* Queues: one line for each decision or job that waits on this role, the oldest first. */
 function hmOld(L, f){ var m = 0; L.forEach(function(x){ var a = +f(x) || 0; if (a && (!m || a < m)) m = a; }); return m; }
 function hmPending(){ return Object.keys(STATE.recs || {}).filter(function(k){ return svReview(STATE.recs[k]) === 'pending' && siteFind(k); }).sort(function(a, b){ return (+STATE.recs[a].at || 0) - (+STATE.recs[b].at || 0); }); }
-/* Pages of the office part arrive a moment after the first screen; until then these answer from the records themselves. */
+
 function hmAp(r){ return svDone(r) && r.review === 'approved'; }
 function hmBuys(){ return typeof buyPend === 'function' ? buyPend() : []; }
 function hmKits(){ return (STATE.sites || []).filter(function(s){ var so = solutionOf(s.id); return hmAp(STATE.recs[s.id]) && (!so || so.status === 'مقترح') && !insDone(s.id); }).map(function(s){ return s.id; }); }
@@ -25800,7 +25778,7 @@ function hmQueues(){
   if (/^(admin|engineer|exec)$/.test(r) && seesRaw(r === 'exec' ? 'solution' : 'invb')){ var sh0 = hmShort(); put(sh0.length, 'أصناف أقل من المطلوب للتركيب', 'افتح', 'p|invb', 0, 'bad', sh0.slice(0, 2).map(function(x){ return t(itemName(x.c)) + ' (' + nm(x.need - x.have) + ')'; }).join('، ')); }
   return Q;
 }
-/* What the approved kits still need against what the store and the crews hold: the installs that will stop first. */
+
 function hmShort(){
   var N = {}, B = {}; Object.keys(STATE.inss || {}).forEach(function(k){ var r = STATE.inss[k], so = r && r.solution; if (!so || so.status !== 'معتمد' || insDone(k)) return; Object.keys(so.items || {}).forEach(function(c){ N[itemKey(c)] = (N[itemKey(c)] || 0) + cfgN(so.items[c]); }); });
   if (!(STATE.moves || []).length) return []; stockBalance().forEach(function(b){ B[b.key] = b.store + b.custody; });
@@ -25815,7 +25793,7 @@ function hmQueueHtml(Q){
     return '<button type="button" class="hm-qi ' + q.c + '" data-hmq="' + q.a + '"><b class="num">' + nm(q.n) + '</b><span class="hm-m"><strong>' + esc(t(q.l)) + '</strong>'
       + (d > 0 || q.s ? '<small>' + [d > 0 ? esc(t('أقدمها منذ')) + ' ' + esc(hmAgo(d)) : '', esc(q.s)].filter(Boolean).join(' \u00b7 ') + '</small>' : '') + '</span><i>' + esc(t(q.v)) + '</i></button>'; }).join('') + '</section>';
 }
-/* Workshop and store: the request itself, done from its own line. */
+
 function hmWorkHtml(){
   var r = effRole(ROLE), K = r === 'cprep' ? ['prep'] : r === 'casm' ? ['asm'] : r === 'store' ? ['issue'] : null; if (!K) return '';
   var L = hmWork(K); if (!L.length) return '<section class="hm-hero hm-ok"><h2>' + esc(t('لا طلبات مفتوحة')) + '</h2></section>';
@@ -25823,7 +25801,7 @@ function hmWorkHtml(){
     return '<div class="hm-wr"><span class="hm-m"><b>' + bdi(itemName(x.item)) + '</b><small>' + [x.to ? esc(t('إلى')) + ' ' + esc(dispName(x.to)) : '', esc(x.no || ''), cfgN(x.qtyDone) ? nm(x.qtyDone) + ' ' + esc(t('من')) + ' ' + nm(x.qty) : ''].filter(Boolean).join(' \u00b7 ') + '</small></span>'
       + '<input type="number" inputmode="numeric" min="1" max="' + left + '" value="' + left + '" data-hmqty="' + esc(x.id) + '" aria-label="' + esc(t('الكمية')) + '">' + btn(r === 'store' ? 'صُرفت' : 'تمّت', 'btn-primary btn-sm', ' data-hmwr="' + esc(x.id) + '"') + '</div>'; }).join('') + '</section>';
 }
-/* Who holds what up: owners of late work, with how long. */
+
 function hmOwners(){
   if (rankOf(ROLE) < rankOf('supervisor') || !(may('edit') || effRole(ROLE) === 'exec')) return '';
   var td = dayKey(Date.now()), M = {}, me = STATE.meta.name || '', team = effRole(ROLE) === 'supervisor' ? techsList().filter(function(p){ return p.sup === me; }).map(function(p){ return p.n; }) : [];
@@ -25836,16 +25814,16 @@ function hmOwners(){
     return '<div class="hm-row"><button type="button" class="hm-m" data-hmwho="' + esc(o.n) + '"><b>' + esc(dispName(o.n)) + '</b><small>' + esc(bits) + (o.old ? ' \u00b7 ' + esc(t('منذ')) + ' ' + esc(hmAgo(hmDays(Date.parse(o.old)))) : '') + '</small></button>'
       + (may('edit') && o.n !== STATE.meta.name ? btn((PV.HM.told || {})[o.n] ? 'ذُكّر' : 'ذكّره', 'btn-quiet btn-sm', ' data-hmtell="' + esc(o.n) + '"' + ((PV.HM.told || {})[o.n] ? ' disabled' : '')) : '') + '</div>'; }).join('') + '</section>';
 }
-/* Dates read as people say them; the year shows when it is not this one. */
+
 function hmDate(d){ var x = typeof d === 'number' ? dayKey(d) : String(d || ''); return x ? fmtDate(x, x.slice(0, 4) === dayKey(Date.now()).slice(0, 4) ? { day:'numeric', month:'long' } : { day:'numeric', month:'long', year:'numeric' }) : ''; }
-/* On a phone the top bar keeps the project, the page and sync; the helpers move to the foot of the menu. */
+
 function barTools(){
   var pb = CUR === 'home' && document.querySelector('#content [data-pushnow]'); if (pb && !(STATE.queue || []).length) pb.remove();
   var T = document.querySelector('.topbar-tools'), F = document.querySelector('.sidebar-foot'), B = document.querySelector('.topbar'); if (!T || !F || !B || typeof window.matchMedia !== 'function') return;
   var m = !!window.matchMedia('(max-width:720px)').matches; if (m && T.parentNode !== F) F.insertBefore(T, F.firstChild); else if (!m && T.parentNode !== B) B.appendChild(T);
   if (!barTools.on){ barTools.on = 1; window.addEventListener('resize', barTools); }
 }
-/* Where the project stands against its dates, from the work itself. */
+
 function hmStage(name, done, tot, due, week, page){
   var left = Math.max(0, tot - done), rate = week / 7, days = rate > 0 ? Math.ceil(left / rate) : 0, eta = days ? Date.now() + days * 864e5 : 0, lateBy = due && eta && eta > due ? Math.ceil((eta - due) / 864e5) : 0;
   var v = !left ? ['اكتمل', 'ok'] : !due ? ['', ''] : due < Date.now() ? [t('فات موعده') + ' ' + hmDate(due), 'bad'] : !rate ? [t('لا إنجاز منذ أسبوع'), 'bad'] : lateBy ? [t('يتأخر') + ' ' + hmDn(lateBy), 'bad'] : ['يلحق موعده', 'ok'];
@@ -25886,7 +25864,7 @@ function homeBody(){
   if (hmOut() && seesPage('map')) h += '<details class="xbar" data-fold="tools"' + (PV.HM.fold_tools ? ' open' : '') + '><summary>' + esc(t('أدوات الميدان')) + '</summary>' + fieldHelperCard() + '</details>';
   return '<div class="hm">' + h + '</div>';
 }
-/* Before the first records arrive there is nothing to say yet; "no tasks" would be wrong. */
+
 function hmLoading(){
   if (STATE.meta.lastSync || !FB.ready || Object.keys(STATE.tasks || {}).length || Object.keys(STATE.recs || {}).length || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
   if (!PV.HM.t0){ PV.HM.t0 = Date.now(); setTimeout(function(){ if (CUR === 'home') render(1); }, 9000); } return Date.now() - PV.HM.t0 < 8500;
@@ -25894,7 +25872,6 @@ function hmLoading(){
 PAGE.home = { t:'اليوم', l:'ما ينتظرك الآن أولًا، ثم موقف المشروع.', body:homeBody };
 Object.defineProperty(PAGE.home, 'm', { get:function(){ return fmtDate(Date.now()); }, enumerable:true });
 
-/* A field phone holds only its owner's records, so the approved kit and the returned visit of a point assigned to them are fetched by the point. */
 PV.HM_PULL = {};
 function hmPull(){
   if (!isCrewRole(ROLE) || !FB.ready || !FB.db) return;
@@ -25903,7 +25880,7 @@ function hmPull(){
   Promise.all(ask.map(function(a){ return DB.col(a[0]).doc(a[1]).get().then(function(d){ FB.readCount = (FB.readCount || 0) + 1; if (d && d.exists && CORE.applyDoc(a[0], d.id, d.data())) got++; }).catch(function(e){ LS_ERR = e; delete PV.HM_PULL[a[0] + '|' + a[1]]; }); }))
     .then(function(){ if (got){ statBump(); if (CUR === 'home' || CUR === 'mywork') render(1); } });
 }
-/* Cameras, routers and readers carry a serial; boxes, antennas and breakers do not. */
+
 function hasSerial(c){ if (prjGen()) return !!(prjItem(c) || {}).sr; return /^(cam|rtr|rdr)/.test(c) || /كاميرا|راوتر|قارئ/.test(itemName(c)) && !/هوائي|بوكس|صندوق/.test(itemName(c)); }
 function homeClick(e){
   var c = function(a){ return e.target.closest ? e.target.closest('[' + a + ']') : null; }, x, v;
@@ -25928,7 +25905,6 @@ function homeClick(e){
 }
 if (typeof document === 'object' && document.addEventListener) document.addEventListener('toggle', function(e){ var d = e.target; if (d && d.getAttribute && d.getAttribute('data-fold')) PV.HM['fold_' + d.getAttribute('data-fold')] = d.open; }, true);
 
-/* The phone's back button closes what is open, then goes to the page before, instead of leaving the system. */
 PV.BACK = [];
 function backMark(id){ if (!STATE.meta || !STATE.meta.name || CUR === id || PV.BACKING) return; if (seesRaw(CUR) || CUR === 'home') PV.BACK.push([CUR, PTAB[CUR] || '']); if (PV.BACK.length > 30) PV.BACK.shift(); backPush(); }
 function backPush(){ try { if (!history.state) history.replaceState({ drb:'b' }, ''); history.pushState({ drb:1 }, ''); } catch (e){ LS_ERR = e; } }
@@ -25940,7 +25916,7 @@ function backShut(){
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true, cancelable:true })); return true;
 }
 function backGo(){
-  if (!history.state) return;   /* a link inside the page, not the back button */
+  if (!history.state) return;
   if (!STATE.meta || !STATE.meta.name) return; if (ASSIST_OPEN || (typeof SVQ !== 'undefined' && SVQ.id)) return;
   if (backShut()){ backPush(); return; }
   var b = null; while (PV.BACK.length && (!b || b[0] === CUR)) b = PV.BACK.pop();
@@ -25949,7 +25925,7 @@ function backGo(){
 }
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('popstate', backGo, true);
 if (typeof document === 'object' && document.addEventListener) document.addEventListener('click', function(){ if (STATE.meta && STATE.meta.name && typeof history === 'object' && !(history.state && (history.state.drb === 1 || history.state.assist || history.state.svq))) backPush(); }, true);
-/* What a project made from a template says and offers instead of the first project's season: its own areas on every default, general risks, and guides without the season's steps. */
+
 PV.CUE = /البساتين|التلال|المدرجات|المسرح|المروج|تلماز|التوجيه|قطار|السرو|الموسم|بطاق|ممر|مجمع|٢٠٢٦|كاميرات الهيئة|كاميرات المتابعة|زائر|قارئ|Gardens|Hills|Stands|Meadows|Dispatch management|visitor|reader/;
 function genFit(){
   if (!prjGen()) return; var Z = prjZones(), z0 = Z[0] || '', T = Object.keys(prjTypes()), pal = ['#2F80C9', '#1D9A7A', '#C77D2E', '#7A5CC0', '#C8553D', '#5B8C3A', '#B24C86', '#4B6A8A'];
@@ -25962,7 +25938,7 @@ function genFit(){
   LIFE_ORDER = LIFE_ORDER.filter(function(k){ return !/^(minwait|minback|camwait|camback)$/.test(k); }); ROLE_ORDER = ROLE_ORDER.filter(function(r){ return ROLES[r]; }); PV.KNOWN_DEFAULT = PV.KNOWN_DEFAULT.split('\n').filter(function(l){ return !/مجمع|ممر|قارئ|شاخص/.test(l); }).join('\n');
   PV.JOBS_SEED.forEach(function(j){ if (j.role === 'viewer') j.n = 'ممثل العميل'; }); [PV.JOBS_SEED].forEach(function(L){ L.forEach(function(j){ if (PV.CUE.test(j.d || '')) j.d = ''; }); });
 }
-/* The office part, once it has arrived. */
+
 function genFitLate(){
   if (!prjGen()) return; var Z = prjZones(), pal = ['#2F80C9', '#1D9A7A', '#C77D2E', '#7A5CC0', '#C8553D', '#5B8C3A', '#B24C86', '#4B6A8A']; PV.SV_ZONE_COLORS = {}; Z.forEach(function(z, i){ PV.SV_ZONE_COLORS[z] = pal[i % pal.length]; });
   PV.PIPE = PV.PIPE.filter(function(p){ return p.k !== 'taf' && p.k !== 'cam'; }); if (typeof SOPS !== 'undefined') for (var i = SOPS.length - 1; i >= 0; i--) if (/^sop-(bridge|link|dis|3d)$/.test(SOPS[i].id)) SOPS.splice(i, 1);
@@ -25976,7 +25952,7 @@ PV.GEN_SAY = { 'الجهد لا العدد: الممر ضعف المجمع، و�
   'اعتمدتها إدارة التوجيه':'—', 'التقدم في الأعمال — بطاقة الزائر':'\u0001', 'مركز معلومات الهيئة':'التحديث الأسبوعي', 'التحديث الدوري — مسار القارئات':'التحديث الأسبوعي', 'مشروع بطاقة الزائر':'\u0001',
   'في الممرات والمدرجات يختار «موقع النقطة» وهو تحدّيها — ولا تُطلَب لها شرائح التحديات':'في كل نقطة يجاوب أسئلة نوعها' };
 PV.GSAY = prjGen() ? PV.GEN_SAY : null; genFit();
-/* Long lists (100 first then 'show more'), persistent storage request, table and window clicks. */
+
 var MORE_SHOWN = {}; PV.MORE_FIRST = 100; PV.MORE_STEP = 200; var MORE_CUT = 0;
 function moreKey(){ return CUR + ':' + ((typeof PTAB === 'object' && PTAB && PTAB[CUR]) || ''); }
 
@@ -26352,7 +26328,7 @@ function storagePersistMaybe(force){
 }
 
 var ACTS_CACHE = null;
-/* Delegated click handlers, group A part 1 (return true when the event is consumed). */
+
 function clickA(e){
 
   var r;
@@ -26604,7 +26580,7 @@ function clickAPart2(e){
   }
   return CLICK_NEXT;
 }
-/* Delegated click handlers, group A part 2. */
+
 function clickAPart3(e){
     if (e.target.closest('[data-reqtask]')){
     var rq = mfuList('req').filter(function(x){ return x.id === e.target.closest('[data-reqtask]').getAttribute('data-reqtask'); })[0];
@@ -26972,7 +26948,7 @@ function clickAPart5(e){
   if (slg){ toast(t('يُجلَب سجل النقطة…')); siteLogFetch(slg.getAttribute('data-sitelog')); return true; }
   return CLICK_NEXT;
 }
-/* Delegated click handlers, group A part 3. */
+
 function clickAPart6(e){
   var pk = e.target.closest('[data-pop]');
   var bst = e.target.closest('[data-bst]');
@@ -28441,7 +28417,7 @@ function drbClick(e){
   }
 }
 document.addEventListener('click', drbClick);
-/* Toast, label cells, mouse wheel never types numbers, iOS viewport stability, assistant scroll fix, file-input change handlers and the boot sequence. */
+
 function labelCells(root){
   var tbs = root.querySelectorAll('.data-table');
   for (var i = 0; i < tbs.length; i++){
@@ -29971,6 +29947,6 @@ iotDashHtml.board = function(rows, camps, F){
     + '<p class="hint" style="margin:10px 0 0;font-size:12px">' + esc(t('اضغط أي مربع يفتح قايمته')) + ' \u00b7 ' + nm(ms) + ' ' + esc(t('مللي ثانية')) + '</p>';
 };
 </script>
-<script defer src="app-office.js?v=1.0-22278353"></script>
+<script defer src="app-office.js?v=1.0-26f88cce"></script>
 </body>
 </html>
