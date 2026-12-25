@@ -1,6 +1,11 @@
 /* Arabic text is the key; English and Urdu are loaded when one of them is chosen. */
 var D = {
 en:{
+"جرّب الآن":"Try it now",
+"بدون تسجيل، والبيانات مخترعة":"No sign-up, and the data is invented",
+"ادخل بدور آخر":"Enter as someone else",
+"عندي حساب":"I have an account",
+"اطلب دربيل لمشروعك":"Request Darbeel for your project",
 "كل أدوات الخريطة":"All map tools",
 "جديد: عقل النظام":"New: the system’s brain",
 "ما تلوّنه الخريطة":"What the map colours",
@@ -9745,6 +9750,11 @@ en:{
 "فني مسح":"Survey technician"
 },
 ur:{
+"جرّب الآن":"ابھی آزمائیں",
+"بدون تسجيل، والبيانات مخترعة":"رجسٹریشن کے بغیر، ڈیٹا فرضی ہے",
+"ادخل بدور آخر":"کسی اور کردار سے داخل ہوں",
+"عندي حساب":"میرا اکاؤنٹ ہے",
+"اطلب دربيل لمشروعك":"اپنے پروجیکٹ کے لیے دربیل طلب کریں",
 "كل أدوات الخريطة":"نقشے کے تمام آلات",
 "جديد: عقل النظام":"نیا: سسٹم کا دماغ",
 "ما تلوّنه الخريطة":"نقشہ کس چیز سے رنگتا ہے",
