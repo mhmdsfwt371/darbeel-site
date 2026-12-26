@@ -1,9 +1,9 @@
 /* Offline shell: the app opens without a network after the first visit. */
-const CACHE = 'darbeel-v1.0-09e3a5e8';
+const CACHE = 'darbeel-v1.0-7a678248';
 const SHELL = [
   './',
   './index.html',
-  './app-office.js?v=1.0-d338011a',
+  './app-office.js?v=1.0-58e1e2cb',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',

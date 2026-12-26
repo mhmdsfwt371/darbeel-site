@@ -12010,7 +12010,7 @@ function tourPages(){
 }
 
 function tourMaybe(){
-  if (!PV.FB_CFG.apiKey) return;
+  if (!PV.FB_CFG.apiKey || !prjGen()) return;
   try { if (lsGet('drb14.tour') === (myUid() || '1')) return; } catch (e){ return; }
   if (!tourPages().length) return;
   TOUR.i = 0; TOUR.open = true;
@@ -16035,7 +16035,7 @@ function execT1(x){ return /^(السدرة|مواقع التوجيه|ميزاف|
 function execT2(x){ var n = String(x.name || '');
   if (execT1(x) === 'مراكز توجيه'){ if (x.zone === 'السدرة' || /السدرة|السدرة/.test(n)) return 'السدرة'; if (x.zone === 'الترددية' || /النخيل/.test(n)) return 'النخيل';
     if (x.zone === 'ميزاف') return 'الساحل 1'; if (x.zone === 'مواقع التوجيه') return 'الساحل 2'; return ''; }
-  return x.zone === 'البساتين' ? 'البساتين' : x.zone === 'التلال' ? 'التلال' : /مزدلف/.test(x.zone || '') ? 'المروج' : ''; }
+  return x.zone === 'البساتين' ? 'البساتين' : x.zone === 'التلال' ? 'التلال' : x.zone === 'المروج' ? 'المروج' : ''; }
 
 function execT3(x){ var n = String(x.name || ''), ty = String(x.type || '');
   if (execT1(x) === 'مراكز توجيه') return (ty === 'LPR' || /LPR/i.test(n)) ? 'كاميرات الحافلات' : 'كاميرات البث';
@@ -26286,6 +26286,7 @@ function enterShell(){
   }
   document.getElementById('app').style.display = '';
   lsSet('drb14.session', '1');
+  setTimeout(function(){ if (typeof prjWelcome === 'function') prjWelcome(); }, 1600);
 
   var sp = null; try { sp = JSON.parse(lsGet('drb14.page') || 'null'); } catch (e){ LS_ERR = e; }
   if (BOOT_GUARD.crashes){
@@ -29962,6 +29963,6 @@ iotDashHtml.board = function(rows, camps, F){
     + '<p class="hint" style="margin:10px 0 0;font-size:12px">' + esc(t('اضغط أي مربع يفتح قايمته')) + ' \u00b7 ' + nm(ms) + ' ' + esc(t('مللي ثانية')) + '</p>';
 };
 </script>
-<script defer src="app-office.js?v=1.0-d338011a"></script>
+<script defer src="app-office.js?v=1.0-58e1e2cb"></script>
 </body>
 </html>

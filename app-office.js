@@ -11268,7 +11268,28 @@ function prjCard(P){
   var S = P.id === PV.PID ? prjSum() : P.sum, st = S ? prjStage(S, P) : P.stage || 'plan', pc = S && S.n ? Math.floor(S.hand / S.n * 100) : null, left = P.end ? isoGap(dayKey(Date.now()), P.end) : null;
   return '<button type="button" class="pj-card' + (P.id === PV.PID ? ' cur' : '') + '" data-prjgo="' + esc(P.id) + '" style="--pj:' + esc(P.clr || '#0E7C66') + '"><i class="pj-ic">' + esc(P.ic || '\u{1F3DF}\uFE0F') + '</i><span class="hm-m"><b>' + esc(prjNm(P)) + '</b><small>' + [esc(t(prjTplName(P))), esc(geoName(P.geo || 'SA')), S && S.n ? esc(nPts(S.n)) : ''].filter(Boolean).join(' \u00b7 ') + '</small>' + prjPath(st, 1, S) + '</span><span class="pj-e">' + (P.id === PV.PID ? '<em>' + esc(t('مفتوح')) + '</em>' : '') + (pc != null ? '<b class="num">' + nm(pc) + pctS() + '</b><small>' + esc(t('سُلّم')) + '</small>' : '') + (st !== 'done' && left != null ? '<small class="' + (left < 0 ? 'bad' : '') + '">' + esc(left < 0 ? t('فات موعده') : (LANG === 'ar' ? t('باقي') + ' ' + hmDn(left) : hmDn(left) + ' ' + t('باقية على الموعد'))) + '</small>' : '') + '</span></button>';
 }
-function prjSheet(){ prjPull(); shBox('المشاريع', '<div id="prjList" class="pj-list">' + prjAll().map(prjCard).join('') + '</div>', (prjMay() ? btn('مشروع جديد', 'btn-primary', ' data-prj="new"') : '') + ordButtons() + btn('إغلاق', 'btn-quiet', ' data-prj="close"')); }
+function prjSheet(){ prjPull(); shBox('المشاريع', '<div id="prjList" class="pj-list">' + prjAll().map(prjCard).join('') + '</div>', (prjMay() ? btn('مشروع جديد', 'btn-primary', ' data-prj="new"') : '') + (tmMay() ? '<button type="button" class="btn btn-secondary" data-prj="team">' + esc(ordSay('فريق المشروع', 'Project team')) + '</button>' : '') + ordButtons() + btn('إغلاق', 'btn-quiet', ' data-prj="close"')); }
+
+function tmMay(){ return prjCloudOn() && prjGen() && isBossHere(); }
+function tmOpen(){
+  if (!tmMay()) return; PV.TM = null; shBox('المشاريع', '<p class="hint">' + esc(t('جارٍ التحميل')) + '</p>', btn('إغلاق', 'btn-quiet', ' data-prj="close"'));
+  FB.db.collection('users').get().then(function(sn){ PV.TM = []; sn.forEach(function(d){ var u = d.data() || {}; if (u.active !== false && !u.deleted) PV.TM.push({ id:d.id, n:u.name || u.user || d.id, r:u.role || '' }); }); tmDraw(); }).catch(function(e){ softErr('فريق المشروع', e, 'تعذّر التحميل'); });
+}
+function tmDraw(){
+  var T = Array.isArray(PV.PRJ.team) ? PV.PRJ.team : [];
+  shBox('المشاريع', '<h3>' + esc(ordSay('فريق ', 'Team of ')) + esc(prjNm(PV.PRJ)) + '</h3><p class="hint">' + esc(ordSay('من لم تحدده لا يرى المشروع.', 'Anyone not ticked cannot see the project.')) + '</p><div class="pj-mix">'
+    + PV.TM.map(function(u){ var on = T.indexOf(u.id) > -1, me = u.id === (STATE.meta || {}).uid; return '<label><span>' + esc(u.n) + ' · ' + esc(t((ROLES[u.r] || {}).n || u.r)) + '</span><input type="checkbox" style="width:24px;height:24px" data-tmu="' + esc(u.id) + '"' + (on ? ' checked' : '') + (me ? ' disabled' : '') + '></label>'; }).join('') + '</div>', btn('إغلاق', 'btn-quiet', ' data-prj="close"'));
+}
+function tmSet(uid, on){ if (!tmMay()) return false; var T = (Array.isArray(PV.PRJ.team) ? PV.PRJ.team : []).filter(function(x){ return x !== uid; }); if (on) T.push(uid); return prjSave({ team:T }, 'فريق المشروع'); }
+
+function prjWelcome(){
+  if (!prjCloudOn() || !(STATE.meta || {}).uid || !FB.db) return;
+  var go = function(){
+    if (PW){ setTimeout(go, 700); return; } if (prjGen()) return;
+    prjPull(true).then(function(){ if (!prjAll().length && isBossHere()) npOpen(); else prjSheet(); });
+  };
+  FB.db.collection('users').doc(STATE.meta.uid).get().then(function(d){ if (d.exists && (d.data() || {}).mustChange && !PW) pwOpen(true); }).catch(function(e){ LS_ERR = e; }).then(go);
+}
 function prjClose(){ PV.NP = null; shClose(); }
 
 function npOpen(from){ var td = dayKey(Date.now()), g = prjGeo(); PV.NP = { tpl:'', geo:PV.PRJ.geo || 'SA', start:td, end:isoAdd(td, 120), name:'', client:'', budget:'', from:from || '', mix:{}, zones:'' }; if (from) PV.NP.tpl = PV.PRJ.tpl; npDraw(); }
@@ -11406,7 +11427,7 @@ function prjClick(e){
     else if (v === 'read'){ PV.PP_TXT = (document.getElementById('ppPaste') || {}).value || ''; PV.PP_READ = ppRead(PV.PP_TXT); render(1); }
     else if (v === 'addp'){ var k = ppAdd((PV.PP_READ || { ok:[] }).ok); PV.PP_TXT = ''; PV.PP_READ = null; toast(t('أُضيفت') + ' ' + nPts(k)); render(1); }
     else if (v === 'addn'){ var A = []; Array.prototype.forEach.call(document.querySelectorAll('[data-ppn]'), function(el){ var w = el.getAttribute('data-ppn').split('|'); for (var h = 0; h < Math.min(2000, Math.floor(cfgN(el.value))); h++) A.push({ zone:w[0], type:w[1] }); }); if (!A.length){ toast(t('اكتب العدد')); return true; } toast(t('أُضيفت') + ' ' + nPts(ppAdd(A))); render(1); }
-    else if (v === 'ordres') ordSave(); else if (v === 'closeprj') evClose(); else if (v === 'reopen'){ if (prjSave({ closed:'', closedAt:0 }, 'إعادة فتح')) render(1); }
+    else if (v === 'team') tmOpen(); else if (v === 'ordres') ordSave(); else if (v === 'closeprj') evClose(); else if (v === 'reopen'){ if (prjSave({ closed:'', closedAt:0 }, 'إعادة فتح')) render(1); }
     return true; }
   return false;
 }
@@ -11423,7 +11444,7 @@ function ppAddRow(kind){
 }
 if (typeof document === 'object' && document.addEventListener){
   document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-prj],[data-prjgo],[data-nptpl],[data-ppq],[data-ppoff],[data-ppty],[data-ppup],[data-ppdel],[data-ppadd],[data-evles]')){ if (prjClick(e)){ e.preventDefault(); e.stopPropagation(); } } }, true);
-  document.addEventListener('change', function(e){ var el = e.target; if (!el || !el.getAttribute) return; if (el.hasAttribute('data-pp')){ ppChange(el); return; } if (el.id === 'np_geo'){ npKeep(); PV.NP.geo = el.value; npDraw(); return; } if (el.hasAttribute('data-ppkit') && el.value){ if (prjSave(ppSet('kits.' + el.getAttribute('data-ppkit') + '.' + el.value, 1), 'أجهزة')) render(1); } });
+  document.addEventListener('change', function(e){ var el = e.target; if (!el || !el.getAttribute) return; if (el.hasAttribute('data-pp')){ ppChange(el); return; } if (el.hasAttribute('data-tmu')){ if (!tmSet(el.getAttribute('data-tmu'), el.checked)) el.checked = !el.checked; return; } if (el.id === 'np_geo'){ npKeep(); PV.NP.geo = el.value; npDraw(); return; } if (el.hasAttribute('data-ppkit') && el.value){ if (prjSave(ppSet('kits.' + el.getAttribute('data-ppkit') + '.' + el.value, 1), 'أجهزة')) render(1); } });
 }
 prjChip(); setTimeout(function(){ prjPull(1); }, 1500); PV.PRJ_TICK = setInterval(function(){ if (typeof document === 'object' && !document.hidden && (STATE.meta || {}).name){ prjPull(); prjSumPush(); } }, 9e4);
 
